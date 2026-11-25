@@ -1,4 +1,6 @@
-// src/components/SummaryCards.jsx
+// File: src/components/SummaryCards.jsx
+// Fungsi: Dua kartu ringkasan utama (Total Penduduk & Total Fasilitas Rumah Ibadah) dengan penanganan tahun parsial.
+// Dipakai oleh: DashboardPage.jsx, ReligionDetailPage.jsx.
 import React, { useMemo } from 'react';
 import { RELIGIONS } from '../data/religionConfig';
 import { useData } from '../context/DataContext';
@@ -11,10 +13,8 @@ import {
 } from '../services/dataService';
 import { IconUsers, IconLandmark, IconTrendingUp } from './Icons';
 
-/**
- * Kartu Ringkasan (Pemeluk & Rumah Ibadah) bersama untuk Dashboard & Detail Agama.
- * Secara konsisten menangani tahun parsial tanpa persentase -93%.
- */
+// Menampilkan sepasang kartu KPI metrik penduduk dan rumah ibadah lengkap dengan tren pertumbuhan tahunan.
+// Input props: agama (string/ID agama), wilayah (nama provinsi), tahun (number), religionColor. Output: grid kartu ringkasan KPI.
 const SummaryCards = ({
   agama = 'all',
   wilayah = 'Semua',

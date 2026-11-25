@@ -1,8 +1,12 @@
-// src/components/CsvExportButton.jsx
+// File: src/components/CsvExportButton.jsx
+// Fungsi: Tombol pengunduh data tabel dalam format spreadsheet CSV dengan feedback visual unduhan sukses.
+// Dipakai oleh: ProvinceTable.jsx, ReligionDetailPage.jsx.
 import React, { useState } from 'react';
 import { IconDownload, IconCheck } from './Icons';
 import { exportToCsv } from '../services/dataService';
 
+// Menangani aksi ekspor data tabel menjadi berkas CSV lokal saat tombol diklik.
+// Input props: filename, headers (array label kolom), rows (array baris data), buttonText, className. Output: elemen tombol ekspor.
 const CsvExportButton = ({
   filename = 'data-rumah-ibadah',
   headers = [],

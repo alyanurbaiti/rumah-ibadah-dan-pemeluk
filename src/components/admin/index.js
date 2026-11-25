@@ -1,4 +1,6 @@
-// src/components/admin/index.js
+// File: src/components/admin/index.js
+// Fungsi: Berkas barrel ekspor untuk seluruh komponen antarmuka admin agar mudah diimpor dari satu pintu.
+// Dipakai oleh: AdminDashboardView.jsx, AdminPendudukView.jsx, AdminRumahIbadahView.jsx, AdminImportCsvView.jsx, dll.
 export { default as AdminPageHeader } from './AdminPageHeader.jsx';
 export { default as AdminButton } from './AdminButton.jsx';
 export { default as AdminFilterBar, AdminFilterGroup } from './AdminFilterBar.jsx';

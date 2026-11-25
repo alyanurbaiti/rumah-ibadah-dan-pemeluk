@@ -1,7 +1,9 @@
-// src/components/Icons.jsx
+// File: src/components/Icons.jsx
+// Fungsi: Kumpulan ikon SVG kustom untuk simbol rumah ibadah 6 agama resmi, navigasi, tren, dan aksi data.
+// Dipakai oleh: Navbar.jsx, ReligionPicker.jsx, SummaryCards.jsx, ProvinceTable.jsx, CsvExportButton.jsx, dll.
 import React from 'react';
 
-// Exact religion icons as shown in the screenshot
+// Ikon representasi Masjid untuk agama Islam
 export const IconMosque = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M12 3c-1.5 2-3 3-3 4.5 0 1.5 1.5 2.5 3 2.5s3-1 3-2.5C15 6 13.5 5 12 3z" />
@@ -13,6 +15,7 @@ export const IconMosque = ({ size = 20, color = 'currentColor', className = '' }
   </svg>
 );
 
+// Ikon representasi Gereja untuk agama Kristen Protestan
 export const IconChurch = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M12 2v5" />
@@ -23,6 +26,7 @@ export const IconChurch = ({ size = 20, color = 'currentColor', className = '' }
   </svg>
 );
 
+// Ikon representasi Katedral untuk agama Kristen Katolik
 export const IconCathedral = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M12 2v4" />
@@ -34,6 +38,7 @@ export const IconCathedral = ({ size = 20, color = 'currentColor', className = '
   </svg>
 );
 
+// Ikon representasi Pura untuk agama Hindu
 export const IconPura = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M4 21h16" />
@@ -47,6 +52,7 @@ export const IconPura = ({ size = 20, color = 'currentColor', className = '' }) 
   </svg>
 );
 
+// Ikon representasi Bunga Teratai / Vihara untuk agama Buddha
 export const IconLotus = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M12 3v3" />
@@ -60,6 +66,7 @@ export const IconLotus = ({ size = 20, color = 'currentColor', className = '' })
   </svg>
 );
 
+// Ikon representasi Kelenteng untuk agama Konghucu
 export const IconKelenteng = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M2 9c2-2 7-3 10-3s8 1 10 3" />
@@ -71,6 +78,7 @@ export const IconKelenteng = ({ size = 20, color = 'currentColor', className = '
   </svg>
 );
 
+// Ikon jumlah penduduk / pemeluk agama
 export const IconUsers = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -80,6 +88,7 @@ export const IconUsers = ({ size = 20, color = 'currentColor', className = '' })
   </svg>
 );
 
+// Ikon umum bangunan / landmark fasilitas rumah ibadah
 export const IconLandmark = ({ size = 20, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <line x1="3" y1="22" x2="21" y2="22" />
@@ -91,6 +100,7 @@ export const IconLandmark = ({ size = 20, color = 'currentColor', className = ''
   </svg>
 );
 
+// Ikon grafik batang
 export const IconBarChart = ({ size = 18, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <line x1="18" y1="20" x2="18" y2="10" />
@@ -99,6 +109,7 @@ export const IconBarChart = ({ size = 18, color = 'currentColor', className = ''
   </svg>
 );
 
+// Ikon kalender untuk penanda tahun data
 export const IconCalendar = ({ size = 18, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -108,12 +119,14 @@ export const IconCalendar = ({ size = 18, color = 'currentColor', className = ''
   </svg>
 );
 
+// Ikon tanda centang konfirmasi
 export const IconCheck = ({ size = 16, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
+// Ikon panah arah kanan
 export const IconChevronRight = ({ size = 18, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M5 12h14" />
@@ -121,6 +134,7 @@ export const IconChevronRight = ({ size = 18, color = 'currentColor', className 
   </svg>
 );
 
+// Ikon tren naik (pertumbuhan positif)
 export const IconTrendingUp = ({ size = 16, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
@@ -128,6 +142,7 @@ export const IconTrendingUp = ({ size = 16, color = 'currentColor', className = 
   </svg>
 );
 
+// Ikon tren turun (pertumbuhan negatif)
 export const IconTrendingDown = ({ size = 16, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
@@ -135,6 +150,7 @@ export const IconTrendingDown = ({ size = 16, color = 'currentColor', className 
   </svg>
 );
 
+// Ikon unduh file / ekspor berkas
 export const IconDownload = ({ size = 16, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -143,6 +159,7 @@ export const IconDownload = ({ size = 16, color = 'currentColor', className = ''
   </svg>
 );
 
+// Ikon reset / muat ulang filter
 export const IconRotateCcw = ({ size = 16, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -150,12 +167,14 @@ export const IconRotateCcw = ({ size = 16, color = 'currentColor', className = '
   </svg>
 );
 
+// Ikon corong filter pencarian
 export const IconFilter = ({ size = 16, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
   </svg>
 );
 
+// Ikon silang / tutup modal
 export const IconClose = ({ size = 18, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <line x1="18" y1="6" x2="6" y2="18" />
@@ -163,12 +182,14 @@ export const IconClose = ({ size = 18, color = 'currentColor', className = '' })
   </svg>
 );
 
+// Ikon kilauan (sparkles) untuk fitur prediksi AI / analitik
 export const IconSparkles = ({ size = 18, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
   </svg>
 );
 
+// Ikon informasi (huruf i dalam lingkaran)
 export const IconInfo = ({ size = 18, color = 'currentColor', className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <circle cx="12" cy="12" r="10" />
@@ -177,6 +198,8 @@ export const IconInfo = ({ size = 18, color = 'currentColor', className = '' }) 
   </svg>
 );
 
+// Mengembalikan komponen ikon SVG rumah ibadah yang sesuai berdasarkan ID agama.
+// Input: id (string: 'islam'|'kristen'|'katolik'|'hindu'|'buddha'|'konghucu'), props (objek props ikon). Output: elemen ikon SVG.
 export const getReligionIcon = (id, props = {}) => {
   switch (id) {
     case 'islam':

@@ -1,10 +1,10 @@
-// src/components/admin/AdminDataTable.jsx
+// File: src/components/admin/AdminDataTable.jsx
+// Fungsi: Komponen tabel data panel admin dengan sticky header, baris zebra, perataan kolom, dan status skeleton loading.
+// Dipakai oleh: AdminPendudukView.jsx, AdminRumahIbadahView.jsx, AdminUsersView.jsx, AdminLogsView.jsx, AdminMasterDataView.jsx.
 import React from 'react';
 
-/**
- * AdminDataTable
- * Data table with sticky header, clean borders, zebra rows, right-align for numbers, and responsive scroll.
- */
+// Menampilkan tabel data tabular responsif dengan dukungan baris skeleton saat loading.
+// Input props: columns (array konfigurasi kolom), data (array rekaman data), isLoading (boolean), emptyMessage, zebra, stickyHeader. Output: kontainer tabel admin.
 export default function AdminDataTable({
   columns = [],
   data = [],
@@ -36,7 +36,7 @@ export default function AdminDataTable({
         </thead>
         <tbody>
           {isLoading ? (
-            // Skeleton Rows
+            // Baris placeholder skeleton saat data sedang dimuat
             Array.from({ length: 4 }).map((_, rIdx) => (
               <tr key={`skeleton-${rIdx}`}>
                 {columns.map((col, cIdx) => (

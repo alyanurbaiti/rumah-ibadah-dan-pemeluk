@@ -1,4 +1,6 @@
-// src/components/JenisRumahIbadahDonut.jsx
+// File: src/components/JenisRumahIbadahDonut.jsx
+// Fungsi: Diagram donat rincian jenis rumah ibadah (6 agama utama untuk mode agregat, atau tipologi fasilitas untuk mode satu agama).
+// Dipakai oleh: ReligionDetailPage.jsx.
 import React, { useMemo } from 'react';
 import {
   formatNumber,
@@ -24,14 +26,8 @@ const TIPOLOGI_PALETTE = [
   '#64748b'
 ];
 
-/**
- * Komponen diagram donat "Jenis Rumah Ibadah":
- * - Mode 'all' / 'Semua': Komposisi jenis fasilitas ibadah utama di Indonesia
- *   (Masjid, Gereja Kristen, Gereja Katolik, Pura, Vihara, Kelenteng).
- * - Mode satu agama: Komposisi tipologi jenis fasilitas ibadah spesifik agama tersebut.
- * - Format seragam donat dengan cincin visual dan total fasilitas di tengah.
- * - Mendukung variant 'public' (card-kemenag) dan 'admin' (admin-panel-card).
- */
+// Menampilkan komposisi jenis rumah ibadah dengan donat visual dan rincian persentase tiap tipologi.
+// Input props: agama ('all' atau ID agama), year, wilayah, variant ('public'|'admin'), className, title. Output: kartu diagram donat jenis rumah ibadah.
 const JenisRumahIbadahDonut = ({
   agama = 'all',
   year = 2025,

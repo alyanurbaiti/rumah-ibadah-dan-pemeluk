@@ -1,11 +1,11 @@
-// src/components/admin/AdminButton.jsx
+// File: src/components/admin/AdminButton.jsx
+// Fungsi: Komponen tombol standar panel admin dengan varian warna, ukuran, status loading, dan ikon.
+// Dipakai oleh: AdminDashboardView.jsx, AdminPageHeader.jsx, AdminFeedbackState.jsx, AdminImportCsvView.jsx.
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 
-/**
- * AdminButton
- * Standardized button with consistent height, colors, and zero transform jitter on hover.
- */
+// Komponen tombol standar panel admin dengan transisi halus tanpa efek getar (jitter) saat hover.
+// Input props: children, variant ('primary'|'secondary'|'outline'|'ghost'|'danger'), size ('sm'|'md'|'lg'), icon, loading, disabled, onClick. Output: elemen button.
 export default function AdminButton({
   children,
   variant = 'primary', // 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'

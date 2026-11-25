@@ -1,4 +1,6 @@
-// src/components/ReligionPicker.jsx
+// File: src/components/ReligionPicker.jsx
+// Fungsi: Komponen pemilih grid 6 agama resmi (plus opsi Nasional/Semua Agama) dengan gambar thumbnail dan badge status.
+// Dipakai oleh: HomePage.jsx, DashboardPage.jsx, PredictionPage.jsx.
 import React from 'react';
 import { RELIGIONS } from '../data/religionConfig';
 import { getReligionIcon, IconCheck, IconLandmark } from './Icons';
@@ -34,6 +36,8 @@ const RELIGION_MOCK_COUNTS = {
   konghucu: '394 Kelenteng'
 };
 
+// Menampilkan grid kartu pemilih agama interaktif dengan status aktif dan dukungan navigasi keyboard.
+// Input props: selectedAgama, onSelect (callback fungsi pemilih), showSubCount, includeAllOption. Output: elemen grid selector agama.
 const ReligionPicker = ({
   selectedAgama = 'islam',
   onSelect,

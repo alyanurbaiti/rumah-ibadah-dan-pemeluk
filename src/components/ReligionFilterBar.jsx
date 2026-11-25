@@ -1,12 +1,12 @@
-// src/components/ReligionFilterBar.jsx
+// File: src/components/ReligionFilterBar.jsx
+// Fungsi: Bilah kontrol filter terpadu untuk memilih provinsi dan tahun data pada halaman publik tanpa reload.
+// Dipakai oleh: DashboardPage.jsx, ReligionDetailPage.jsx.
 import React from 'react';
 import { isYearPartial } from '../services/dataService';
 import { IconRotateCcw } from './Icons';
 
-/**
- * Filter bar bersama untuk wilayah (provinsi) dan tahun data.
- * Berubah langsung secara reaktif (tanpa tombol 'Terapkan Filter' tambahan).
- */
+// Menampilkan barisan dropdown filter wilayah provinsi dan tahun data dengan indikator status tahun parsial.
+// Input props: selectedWilayah, onSelectWilayah, selectedYear, onSelectYear, availableYears, defaultYear, allProvinces, onReset. Output: elemen filter bar.
 const ReligionFilterBar = ({
   selectedWilayah = 'Semua',
   onSelectWilayah,

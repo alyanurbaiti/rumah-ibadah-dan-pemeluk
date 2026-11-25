@@ -1,12 +1,12 @@
-// src/components/admin/AdminFeedbackState.jsx
+// File: src/components/admin/AdminFeedbackState.jsx
+// Fungsi: Komponen feedback antarmuka admin meliputi status loading skeleton, state kosong (empty state), dan banner error.
+// Dipakai oleh: AdminDataTable.jsx, AdminDashboardView.jsx, AdminPendudukView.jsx, AdminRumahIbadahView.jsx.
 import React from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
 import AdminButton from './AdminButton';
 
-/**
- * AdminSkeleton
- * Pulsing placeholder for cards, tables, and texts.
- */
+// Placeholder animasi pulsa untuk kartu, baris tabel, atau teks yang sedang dimuat.
+// Input props: type ('text'|'card'|'row'), className, style. Output: elemen div skeleton.
 export function AdminSkeleton({
   type = 'text', // 'text' | 'card' | 'row'
   className = '',
@@ -16,10 +16,8 @@ export function AdminSkeleton({
   return <div className={`admin-skeleton ${typeClass} ${className}`.trim()} style={style} />;
 }
 
-/**
- * AdminEmptyState
- * Centered state when queries or filters yield zero results.
- */
+// Menampilkan pesan terpusat ketika hasil filter atau kueri data kosong.
+// Input props: icon, title, description, action (tombol aksi opsional). Output: kontainer empty state.
 export function AdminEmptyState({
   icon = <Inbox size={28} />,
   title = 'Tidak Ada Data',
@@ -39,10 +37,8 @@ export function AdminEmptyState({
   );
 }
 
-/**
- * AdminErrorBanner
- * Error notification box with retry button.
- */
+// Kotak notifikasi kesalahan dengan tombol coba lagi (retry) untuk memicu pemuatan ulang data.
+// Input props: title, message, onRetry (fungsi callback retry). Output: elemen banner error.
 export function AdminErrorBanner({
   title = 'Terjadi Kesalahan',
   message = 'Gagal memuat data dari server API.',

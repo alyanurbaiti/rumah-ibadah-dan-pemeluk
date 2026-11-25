@@ -1,4 +1,6 @@
-// src/components/DonutChart.jsx
+// File: src/components/DonutChart.jsx
+// Fungsi: Komponen diagram donat SVG murni yang menampilkan proporsi persentase dan total fasilitas di bagian tengah lingkaran.
+// Dipakai oleh: PieChartKemenag.jsx, JenisRumahIbadahDonut.jsx.
 import { useState, useMemo } from 'react';
 import { formatNumber } from '../services/dataService';
 
@@ -14,6 +16,8 @@ const TIPOLOGI_PALETTE = [
   '#64748B'  // Slate
 ];
 
+// Merender grafik donat berbasis kalkulasi trigonometri SVG dengan tooltip hover dan legenda warna.
+// Input props: data (array item { label, value, color }), title, unit, size, innerRadiusRatio, showLegend. Output: elemen donat SVG.
 const DonutChart = ({
   data = [], // [{ label: string, value: number, color?: string }]
   title = '',

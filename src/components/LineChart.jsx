@@ -1,6 +1,11 @@
+// File: src/components/LineChart.jsx
+// Fungsi: Grafik garis tren deret waktu tahunan (2021-2025) berbasis SVG murni dengan area gradien dan baseline dinamis.
+// Dipakai oleh: TrendCharts.jsx.
 import React, { useState, useMemo } from 'react';
 import { formatNumber } from '../services/dataService';
 
+// Komponen grafik garis SVG dengan kurva tren, titik data interaktif, dan format sumbu otomatis.
+// Input props: title, sublabel, dataPoints, metric, height, lineColor, areaColor. Output: elemen grafik garis SVG.
 const LineChart = ({
   title = '',
   sublabel = 'Jumlah Penduduk',

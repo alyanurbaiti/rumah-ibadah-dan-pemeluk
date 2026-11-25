@@ -1,4 +1,6 @@
-// src/components/IndonesiaMap.jsx
+// File: src/components/IndonesiaMap.jsx
+// Fungsi: Peta persebaran spasial interaktif Leaflet untuk 34 provinsi dengan indikator lingkaran proporsional.
+// Dipakai oleh: HomePage.jsx, DashboardPage.jsx.
 import { useState, useMemo, useEffect } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -17,7 +19,8 @@ const REGION_CONCENTRATIONS = [
   { name: 'Kalimantan & Papua', pct: '4,9%', count: '20.339', color: '#dc2626', wilayah: 'Kalimantan & Papua', center: [-1.5, 126.0], zoom: 5 }
 ];
 
-// Helper to smoothly fly the map when region changes and ensure proper rendering
+// Pengontrol transisi kamera peta Leaflet untuk terbang (flyTo) secara halus saat wilayah kepulauan berubah.
+// Input props: center ([lat, lon]), zoom (angka tingkat perbesaran). Output: null.
 function MapFlyController({ center, zoom }) {
   const map = useMap();
 
@@ -41,6 +44,8 @@ function MapFlyController({ center, zoom }) {
   return null;
 }
 
+// Komponen peta interaktif Indonesia dengan layer CircleMarker proporsional, popup informasi, dan kontrol metrik.
+// Input props: selectedAgama, onSelectProvince, metric, onMetricChange, year. Output: elemen peta Leaflet.
 const IndonesiaMap = ({
   selectedAgama = 'all',
   onSelectProvince = null,

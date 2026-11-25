@@ -1,13 +1,12 @@
-// src/components/YearlyTrendBarChart.jsx
+// File: src/components/YearlyTrendBarChart.jsx
+// Fungsi: Grafik batang tren tahunan historis (2021-2025) dan proyeksi masa depan (2026-2030) dengan switcher metrik.
+// Dipakai oleh: PredictionPage.jsx.
 import { useState } from 'react';
 import { formatNumber, formatCompact, isYearPartial, getYearProvinceCount } from '../services/dataService';
 import { IconTrendingUp } from './Icons';
 
-/**
- * Custom SVG Bar Chart for Yearly Trends (Historical 2021-2025 + Projections 2026+)
- * Allows switching between Pemeluk (Jiwa) and Rumah Ibadah (Unit).
- * Supports isPrediction badge, dashed stroke, and fading.
- */
+// Menampilkan grafik batang SVG tren multi-tahun dengan pembeda visual garis putus-putus untuk tahun proyeksi masa depan.
+// Input props: data, selectedYear, onSelectYear, religionColor, religionColorLight, religionName, rumahIbadahName, selectedProvinsi, controlledMetric. Output: elemen grafik batang SVG.
 const YearlyTrendBarChart = ({
   data = [],
   selectedYear = 2025,

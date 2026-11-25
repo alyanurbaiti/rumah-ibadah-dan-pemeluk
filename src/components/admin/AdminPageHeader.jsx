@@ -1,10 +1,10 @@
-// src/components/admin/AdminPageHeader.jsx
+// File: src/components/admin/AdminPageHeader.jsx
+// Fungsi: Header standar modul panel admin yang memuat badge modul, tag periode waktu, judul utama, deskripsi, dan tombol aksi.
+// Dipakai oleh: AdminDashboardView.jsx, AdminPendudukView.jsx, AdminRumahIbadahView.jsx, AdminUsersView.jsx, dll.
 import React from 'react';
 
-/**
- * AdminPageHeader
- * Standardized module header with pill badge, period tag, title, description, and action buttons.
- */
+// Menampilkan banner judul modul halaman admin beserta badge status dan tombol tindakan.
+// Input props: badgeIcon, badgeText, periodText, title, description, actions, className. Output: elemen kartu header admin.
 export default function AdminPageHeader({
   badgeIcon = null,
   badgeText = 'Modul Analitik',

@@ -1,4 +1,6 @@
-// src/components/ProvinceTable.jsx
+// File: src/components/ProvinceTable.jsx
+// Fungsi: Tabel persebaran 34 provinsi dengan pemilahan data (sorting), penyorotan kolom agama aktif, dan tombol ekspor CSV.
+// Dipakai oleh: DashboardPage.jsx, ReligionDetailPage.jsx.
 import React, { useState, useMemo } from 'react';
 import { RELIGIONS } from '../data/religionConfig';
 import { useData } from '../context/DataContext';
@@ -9,11 +11,8 @@ import {
   formatNumber
 } from '../services/dataService';
 
-/**
- * Komponen Tabel Persebaran 34 Provinsi di Indonesia bersama.
- * Menampilkan sorting dinamis, penyorotan kolom agama aktif,
- * porsi nasional, dan tombol ekspor CSV.
- */
+// Menampilkan tabel peringkat provinsi se-Indonesia dengan pencarian nama, filter metrik, dan ekspor spreadsheet.
+// Input props: selectedAgama, selectedYear, selectedWilayah, onSelectWilayah, onSelectProvince, allProvinces, navigate. Output: kartu tabel data provinsi.
 const ProvinceTable = ({
   selectedAgama = 'all',
   selectedYear = 2025,

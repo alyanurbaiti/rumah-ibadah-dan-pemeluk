@@ -1,11 +1,11 @@
-// src/components/admin/AdminStatCard.jsx
+// File: src/components/admin/AdminStatCard.jsx
+// Fungsi: Kartu ringkasan metrik statistik admin dengan ikon berwarna, angka tebal, subteks, dan indikator tren pertumbuhan.
+// Dipakai oleh: AdminDashboardView.jsx, AdminPendudukView.jsx, AdminRumahIbadahView.jsx.
 import React from 'react';
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
 
-/**
- * AdminStatCard
- * Metric card with colored icon box, bold number, subtext, and YoY/growth indicator.
- */
+// Menampilkan satu indikator statistik kunci dengan nilai format angka dan badge tren arah pertumbuhan.
+// Input props: title, value, unit, icon, iconColor, subtext, trend, trendLabel, trendDirection, onClick. Output: kartu statistik.
 export default function AdminStatCard({
   title = '',
   value = '0',
@@ -19,7 +19,7 @@ export default function AdminStatCard({
   className = '',
   onClick = null
 }) {
-  // Auto-detect direction if not provided
+  // Menentukan arah tren pertumbuhan jika tidak ditentukan secara eksplisit
   let direction = trendDirection;
   if (!direction && trend !== null && trend !== undefined) {
     const str = String(trend).trim();
@@ -32,6 +32,7 @@ export default function AdminStatCard({
     }
   }
 
+  // Merender ikon panah naik, panah turun, atau garis datar sesuai arah tren
   const renderTrendIcon = () => {
     if (direction === 'up') return <ArrowUpRight size={13} />;
     if (direction === 'down') return <ArrowDownRight size={13} />;

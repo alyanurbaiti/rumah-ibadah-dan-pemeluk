@@ -1,10 +1,10 @@
-// src/components/admin/AdminSectionCard.jsx
+// File: src/components/admin/AdminSectionCard.jsx
+// Fungsi: Kartu bagian (section) serbaguna di halaman admin dengan header judul, ikon, subjudul, dan aksi samping.
+// Dipakai oleh: AdminDashboardView.jsx, AdminPendudukView.jsx, AdminRumahIbadahView.jsx, AdminReportsView.jsx.
 import React from 'react';
 
-/**
- * AdminSectionCard
- * White rounded card with a consistent header, title, subtitle, right-side actions, and body.
- */
+// Kontainer kartu putih dengan header terstruktur dan badan konten dinamis.
+// Input props: title, icon, subtitle, action (elemen kontrol samping), children, className, noPadding. Output: kartu section admin.
 export default function AdminSectionCard({
   title = '',
   icon = null,

@@ -1,4 +1,6 @@
-// src/components/BarChart.jsx
+// File: src/components/BarChart.jsx
+// Fungsi: Grafik batang horizontal populasi pemeluk agama berdasarkan referensi visual Tableau dengan format angka juta (M).
+// Dipakai oleh: DashboardPage.jsx.
 import React, { useState, useMemo } from 'react';
 import { formatNumber, getPendudukData } from '../services/dataService';
 import { useData } from '../context/DataContext';
@@ -14,6 +16,7 @@ const RELIGION_CONFIGS = [
   { id: 'lainnya', key: 'Lainnya', label: 'Lainnya', color: '#1bb3c4' }
 ];
 
+// Memformat angka besar ke satuan juta (M) dengan 2 digit desimal
 const formatMillions = (val) => {
   if (val >= 1_000_000) {
     return (val / 1_000_000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'M';
@@ -21,6 +24,8 @@ const formatMillions = (val) => {
   return (val / 1_000_000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'M';
 };
 
+// Komponen diagram batang horizontal perbandingan pemeluk 6 agama resmi di Indonesia.
+// Input props: year (tahun data), provinsi (nama wilayah atau 'Semua'). Output: elemen visual grafik batang.
 const BarChart = ({ year = null, provinsi = 'Semua' }) => {
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const { dataVersion, latestYear } = useData();

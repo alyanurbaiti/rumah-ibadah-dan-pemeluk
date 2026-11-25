@@ -1,4 +1,6 @@
-// src/components/PieChartKemenag.jsx
+// File: src/components/PieChartKemenag.jsx
+// Fungsi: Komponen diagram lingkaran proporsi rumah ibadah per agama dengan palet warna resmi Kemenag.
+// Dipakai oleh: DashboardPage.jsx.
 import { useState, useMemo } from 'react';
 import { formatNumber, getNationalSummary, getReligionSummary } from '../services/dataService';
 import { useData } from '../context/DataContext';
@@ -27,6 +29,8 @@ const TIPOLOGI_PALETTE = [
   '#64748b'
 ];
 
+// Menampilkan diagram lingkaran proporsi fasilitas ibadah 6 agama resmi dengan tooltip detail persentase.
+// Input props: year (tahun analisis), selectedAgama (filter agama atau 'all'). Output: elemen kartu diagram lingkaran Kemenag.
 const PieChartKemenag = ({ year, selectedAgama = 'all' }) => {
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });

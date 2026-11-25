@@ -1,7 +1,10 @@
-// src/components/admin/AdminProvinceChip.jsx
+// File: src/components/admin/AdminProvinceChip.jsx
+// Fungsi: Komponen chip/tag indikator visual provinsi yang dipilih dengan titik warna dan tombol hapus interaktif.
+// Dipakai oleh: AdminPendudukView.jsx, AdminRumahIbadahView.jsx.
 import React from 'react';
 import { X } from 'lucide-react';
 
+// Palet warna standar untuk chip provinsi bertingkat (emerald, biru, ungu, oranye, mawar).
 export const PROVINCE_PALETTE = [
   { bg: '#059669', light: '#ecfdf5', border: '#a7f3d0', text: '#065f46' }, // Emerald
   { bg: '#2563eb', light: '#eff6ff', border: '#bfdbfe', text: '#1e40af' }, // Blue
@@ -10,10 +13,8 @@ export const PROVINCE_PALETTE = [
   { bg: '#e11d48', light: '#fff1f2', border: '#fecdd3', text: '#9f1239' }  // Rose
 ];
 
-/**
- * AdminProvinceChip
- * Tag for selected province with dot indicator and remove button.
- */
+// Menampilkan tag/chip provinsi terpilih dengan dot warna dan tombol hapus (remove).
+// Input props: province (nama provinsi), index (indeks pewarnaan), onRemove (callback hapus), removable, colorConfig. Output: elemen chip.
 export default function AdminProvinceChip({
   province = '',
   index = 0,

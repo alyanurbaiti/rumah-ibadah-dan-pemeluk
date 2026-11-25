@@ -1,11 +1,12 @@
-// src/components/admin/TrendAreaChart.jsx
+// File: src/components/admin/TrendAreaChart.jsx
+// Fungsi: Komponen grafik area tren SVG interaktif untuk menampilkan tren 5 tahun penduduk atau rumah ibadah di panel admin.
+// Dipakai oleh: AdminDashboardView.jsx.
 import React, { useState, useMemo } from 'react';
 import { formatNumber } from '../../services/dataService';
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
 
-/**
- * Generates clean rounded axis ticks (e.g. 290M, 285M, 280M or 420.000, 410.000, 400.000)
- */
+// Menghitung batas interval sumbu Y dan titik tick yang rapi (nice numbers) agar label sumbu mudah dibaca.
+// Input: minVal (number), maxVal (number), targetCount (number, default 5). Output: objek { min, max, ticks, range }.
 function computeNiceTicks(minVal, maxVal, targetCount = 5) {
   if (minVal === maxVal) {
     const pad = minVal === 0 ? 10 : Math.abs(minVal) * 0.2;
@@ -42,9 +43,8 @@ function computeNiceTicks(minVal, maxVal, targetCount = 5) {
   };
 }
 
-/**
- * Creates a smooth Catmull-Rom / Cardinal cubic Bezier SVG spline path
- */
+// Menghasilkan path SVG kurva mulus (Catmull-Rom / Cardinal cubic Bezier spline) dari rangkaian titik koordinat.
+// Input: points (array objek titik { x, y }). Output: string perintah path SVG 'M ... C ...'.
 function getSplinePath(points) {
   if (points.length === 0) return '';
   if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
@@ -69,16 +69,8 @@ function getSplinePath(points) {
   return d;
 }
 
-/**
- * TrendAreaChart
- * Reusable area-line trend chart designed exactly per reference design:
- * - Clean white card with large radius (16px) and soft shadow
- * - Header: Bold title on left, subtle subtitle, light green pill badge on right ("5 Tahun Terakhir")
- * - SVG area fill fading to bottom, smooth curved line, white-filled circles with colored stroke
- * - Subtle dashed horizontal grid lines, clean formatted Y-axis ticks, bold year labels below
- * - Hover tooltip with full formatted value and YoY percentage change
- * - Footnote indicating non-zero baseline
- */
+// Komponen grafik area SVG tren multi-tahun dengan tooltip hover, indikator data parsial, dan garis sumbu Y.
+// Input props: title, subtitle, badgeText, dataPoints, unit, unitFormat, color, areaColor, height, note. Output: elemen kartu grafik tren.
 export default function TrendAreaChart({
   title = '',
   subtitle = '',

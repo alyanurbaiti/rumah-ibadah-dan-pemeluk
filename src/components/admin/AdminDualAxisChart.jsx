@@ -1,18 +1,12 @@
-// src/components/admin/AdminDualAxisChart.jsx
+// File: src/components/admin/AdminDualAxisChart.jsx
+// Fungsi: Komponen grafik tren sumbu ganda (dual-axis) untuk membandingkan pertumbuhan pemeluk (kiri) dan fasilitas (kanan).
+// Dipakai oleh: AdminReportsView.jsx, AdminMasterDataView.jsx.
 import React, { useState, useMemo } from 'react';
 import { formatNumber, formatCompact } from '../../services/dataService';
 import { TrendingUp, BarChart2 } from 'lucide-react';
 
-/**
- * AdminDualAxisChart
- * Professional Dual-Axis Trend Chart for Multi-Year Data (2021–2025)
- * Solves:
- * 1. No truncated misleading zero baseline: Left axis (Pemeluk) and Right axis (Fasilitas)
- *    have calibrated ranges that visually separate the two metrics cleanly.
- * 2. Visual overlap prevention: Both trend paths have distinct vertical trajectories so points don't collide.
- * 3. Responsive margin & typography: Axis titles (Pemeluk & Rumah Ibadah) never truncate.
- * 4. Toggle between "Garis Ganda (Tren)" and "Batang & Garis (Pilar Populasi)".
- */
+// Menampilkan grafik perbandingan sumbu ganda multi-tahun (2021-2025) dengan mode garis ganda atau batang dan garis.
+// Input props: data (array data tahunan), height (tinggi kanvas grafik), className. Output: elemen grafik sumbu ganda.
 export default function AdminDualAxisChart({
   data = [],
   height = 320,

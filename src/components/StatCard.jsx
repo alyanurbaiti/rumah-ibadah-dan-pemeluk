@@ -1,8 +1,12 @@
-// src/components/StatCard.jsx
+// File: src/components/StatCard.jsx
+// Fungsi: Kartu ringkasan statistik metrik publik dengan garis aksen warna, angka utama, subnilai, dan persentase pertumbuhan.
+// Dipakai oleh: DashboardPage.jsx, ReligionDetailPage.jsx.
 import React from 'react';
 import { IconTrendingUp, IconTrendingDown } from './Icons';
 import { formatPercent } from '../services/dataService';
 
+// Menampilkan kartu statistik metrik tunggal dengan indikator tren naik/turun dan warna aksen agama.
+// Input props: title, value, subvalue, growth, growthLabel, icon, accentColor, description, badgeText. Output: elemen kartu stat.
 const StatCard = ({
   title,
   value,

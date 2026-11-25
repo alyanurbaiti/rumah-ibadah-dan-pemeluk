@@ -1,6 +1,10 @@
-// src/components/Navbar.jsx
+// File: src/components/Navbar.jsx
+// Fungsi: Komponen navigasi bar atas publik dengan logo Kementerian Agama, navigasi tautan, dan penanda rute aktif.
+// Dipakai oleh: App.jsx.
 import { IconTrendingUp } from './Icons';
 
+// Menampilkan bilah navigasi utama website publik dengan menu Beranda, Dashboard, Prediksi, dan tombol Login Admin.
+// Input props: currentPath (string path URL aktif), navigate (fungsi navigasi router hash). Output: elemen header navigasi.
 const Navbar = ({ currentPath = '/', navigate }) => {
   const handleNav = (e, path) => {
     e.preventDefault();

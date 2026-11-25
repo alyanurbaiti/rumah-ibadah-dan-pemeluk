@@ -1,4 +1,6 @@
-// src/components/TrendCharts.jsx
+// File: src/components/TrendCharts.jsx
+// Fungsi: Pembungkus dua grafik tren berdampingan (pertumbuhan penduduk dan fasilitas ibadah) beserta kartu ringkasan tahunan.
+// Dipakai oleh: DashboardPage.jsx, ReligionDetailPage.jsx.
 import React, { useMemo } from 'react';
 import LineChart from './LineChart';
 import { RELIGIONS } from '../data/religionConfig';
@@ -11,10 +13,8 @@ import {
   formatCompact
 } from '../services/dataService';
 
-/**
- * Komponen bersama dua grafik tren (Penduduk & Rumah Ibadah)
- * plus kartu ringkasan tren tahunan di bawahnya.
- */
+// Menampilkan dua grafik tren LineChart berdampingan (Pemeluk dan Rumah Ibadah) dengan sinkronisasi tahun.
+// Input props: agama, wilayah, selectedYear, onSelectYear, religionColor. Output: kontainer grid grafik tren.
 const TrendCharts = ({
   agama = 'all',
   wilayah = 'Semua',

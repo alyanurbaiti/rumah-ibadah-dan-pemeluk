@@ -1,11 +1,12 @@
-// src/components/Footer.jsx
-
-// Mengimpor React agar komponen React dapat digunakan.
+// File: src/components/Footer.jsx
+// Fungsi: Menampilkan footer publik dengan navigasi tautan, identitas kementerian, dan tahun data aktif.
+// Dipakai oleh: App.jsx.
 import React from 'react';
 import { useData } from '../context/DataContext';
 import { getDefaultYear } from '../services/dataService';
 
-// Komponen Footer menerima props navigate untuk menangani perpindahan halaman.
+// Komponen footer informasi institusi, kontak, tautan cepat, dan penanda hak cipta data kementerian.
+// Input props: navigate (fungsi navigasi router hash). Output: elemen footer website.
 const Footer = ({ navigate }) => {
   const { defaultYear: ctxDefaultYear } = useData();
   const displayYear = ctxDefaultYear || getDefaultYear() || 2025;
