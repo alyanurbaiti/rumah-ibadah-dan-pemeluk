@@ -1,4 +1,8 @@
-/* src/App.css - Global Application Layout Styles */
+/* ==========================================================================
+   File: src/App.css
+   Fungsi: Tata letak global kerangka aplikasi (flex sticky footer wrapper).
+   Dipakai oleh: App.jsx.
+   ========================================================================== */
 .app-container {
   display: flex;
   flex-direction: column;

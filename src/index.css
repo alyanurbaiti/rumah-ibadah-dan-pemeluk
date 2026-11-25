@@ -1,6 +1,7 @@
 /* ==========================================================================
-   PORTAL SATU DATA RUMAH IBADAH & AGAMA INDONESIA (KEMENAG RI & BPS)
-   State-of-the-Art Design System & Theme
+   File: src/index.css
+   Fungsi: Desain sistem utama dan tema visual publik (palet Kemenag, variabel CSS, tipografi, kartu, tabel, dan utilitas responsif).
+   Dipakai oleh: main.jsx (diimpor secara global di seluruh aplikasi).
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap');

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   KEMENAG ADMIN & ANALYTICS SHARED DESIGN SYSTEM
    File: src/components/admin/admin-analytics.css
-   Consistent tokens, typography, cards, buttons, filters, tables & states
+   Fungsi: Desain sistem bersama antarmuka panel admin (header modul, filter bar, kartu statistik, tabel data, dan status feedback).
+   Dipakai oleh: Seluruh tampilan panel admin di src/pages/admin/ dan komponen src/components/admin/.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
