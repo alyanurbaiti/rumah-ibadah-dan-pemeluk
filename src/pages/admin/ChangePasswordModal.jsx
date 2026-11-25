@@ -1,8 +1,12 @@
-// src/pages/admin/ChangePasswordModal.jsx
+// File: src/pages/admin/ChangePasswordModal.jsx
+// Fungsi: Dialog modal penggantian kata sandi mandiri untuk administrator yang sedang login.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState } from 'react';
 import { adminService } from '../../services/adminService';
 import { Lock, X, CheckCircle2, AlertCircle } from 'lucide-react';
 
+// Menampilkan modal form ganti password dengan validasi kata sandi lama, panjang minimal, dan konfirmasi kecocokan.
+// Input props: isOpen (boolean status buka modal), onClose (callback tutup modal). Output: elemen modal ganti password.
 export default function ChangePasswordModal({ isOpen, onClose }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');

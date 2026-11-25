@@ -1,4 +1,6 @@
-// src/pages/admin/AdminLayout.jsx
+// File: src/pages/admin/AdminLayout.jsx
+// Fungsi: Kerangka tata letak (layout) utama panel admin dengan sidebar menu navigasi, header status user, dan perutean tab.
+// Dipakai oleh: AdminPage.jsx.
 import { useState, useMemo, useEffect } from 'react';
 import {
   LayoutDashboard, Users, Building2, UploadCloud, Database,
@@ -16,6 +18,8 @@ import AdminReportsView from './AdminReportsView';
 import AdminLogsView from './AdminLogsView';
 import ChangePasswordModal from './ChangePasswordModal';
 
+// Menampilkan kerangka panel admin dengan sidebar responsif, pengecekan hak akses peran (admin/analis), dan pergantian tab view.
+// Input props: user (objek sesi login), onLogout (callback logout), navigate. Output: layout admin utuh.
 export default function AdminLayout({ user, onLogout, navigate }) {
   const isAnalis = user?.role === 'analis';
 

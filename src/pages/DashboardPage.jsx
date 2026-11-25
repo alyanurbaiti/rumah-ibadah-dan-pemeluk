@@ -1,4 +1,6 @@
-// src/pages/DashboardPage.jsx
+// File: src/pages/DashboardPage.jsx
+// Fungsi: Halaman dashboard analitik nasional terpadu dengan pemilih agama, bilah filter provinsi/tahun, KPI, grafik tren, peta, dan tabel.
+// Dipakai oleh: App.jsx.
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { RELIGIONS } from '../data/religionConfig';
 import ReligionPicker from '../components/ReligionPicker';
@@ -16,6 +18,8 @@ import {
   getDefaultYear
 } from '../services/dataService';
 
+// Menampilkan halaman dashboard analitik interaktif publik dengan sinkronisasi parameter URL hash.
+// Input props: initialAgama, initialYear, initialWilayah, navigate. Output: tampilan halaman Dashboard Nasional.
 const DashboardPage = ({ initialAgama = 'all', initialYear = null, initialWilayah = 'Semua', navigate }) => {
   const { dataVersion, defaultYear: ctxDefaultYear } = useData();
   const availableYears = useMemo(() => getAvailableYears().sort((a, b) => b - a), [dataVersion]);

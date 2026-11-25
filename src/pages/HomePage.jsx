@@ -1,4 +1,6 @@
-// src/pages/HomePage.jsx
+// File: src/pages/HomePage.jsx
+// Fungsi: Halaman beranda utama portal publik dengan banner hero, kartu ringkasan nasional, grid 6 agama resmi, dan fitur unggulan.
+// Dipakai oleh: App.jsx.
 import React, { useMemo } from 'react';
 import { RELIGIONS } from '../data/religionConfig';
 import {
@@ -54,6 +56,8 @@ const RELIGION_META = {
   }
 };
 
+// Menampilkan halaman beranda publik dengan ringkasan statistik nasional dan kartu navigasi 6 agama resmi.
+// Input props: navigate (fungsi navigasi halaman router hash). Output: tampilan halaman Beranda.
 const HomePage = ({ navigate }) => {
   const { dataVersion, latestYear } = useData();
 

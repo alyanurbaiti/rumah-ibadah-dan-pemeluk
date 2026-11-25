@@ -1,4 +1,6 @@
-// src/pages/admin/AdminDashboardView.jsx
+// File: src/pages/admin/AdminDashboardView.jsx
+// Fungsi: Tampilan beranda dashboard admin dengan bilah filter, kartu stat 4-kolom, grafik tren 5-tahunan, dan peta spasial.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { adminService } from '../../services/adminService';
 import { PROVINCES_GEO } from '../../data/provinceGeo';
@@ -41,9 +43,7 @@ const METRIK_PETA_OPTIONS = [
   { id: 'pemeluk', label: 'Total Pemeluk Agama', unit: 'Jiwa', color: '#059669' }
 ];
 
-/**
- * Controller to handle Leaflet invalidateSize and smooth pan/zoom
- */
+// Pengendali Leaflet untuk memastikan ukuran peta sinkron (invalidateSize) dan pemusatan animasi halus
 function DashboardMapController({ center, zoom }) {
   const map = useMap();
 
@@ -66,6 +66,8 @@ function DashboardMapController({ center, zoom }) {
   return null;
 }
 
+// Menampilkan dashboard metrik utama admin dengan sinkronisasi filter provinsi, agama, tahun, dan metrik peta Leaflet.
+// Input props: setActiveTab (fungsi pindah tab), role (peran user: 'admin'|'analis'). Output: tampilan tab dashboard admin.
 export default function AdminDashboardView({ setActiveTab, role = 'admin' }) {
   const isAnalis = role === 'analis';
 

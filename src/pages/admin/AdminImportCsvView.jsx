@@ -1,4 +1,6 @@
-// src/pages/admin/AdminImportCsvView.jsx
+// File: src/pages/admin/AdminImportCsvView.jsx
+// Fungsi: Modul import massal data penduduk dan rumah ibadah via file CSV dengan validasi skema dan pratinjau sebelum commit.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useRef } from 'react';
 import { adminService } from '../../services/adminService';
 import {
@@ -6,6 +8,8 @@ import {
   XCircle, Download, ArrowRight, RefreshCw, Info, Check, AlertCircle
 } from 'lucide-react';
 
+// Menangani alur import berkas CSV (unggah, pratinjau parsing error/warning, opsi rollback transaksi, dan eksekusi commit ke DB).
+// Input props: -. Output: tampilan antarmuka import CSV.
 export default function AdminImportCsvView() {
   const [targetType, setTargetType] = useState('penduduk'); // 'penduduk' or 'rumah_ibadah'
   const [selectedFile, setSelectedFile] = useState(null);

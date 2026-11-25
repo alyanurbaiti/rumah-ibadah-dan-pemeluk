@@ -1,4 +1,6 @@
-// src/pages/admin/AdminMasterDataView.jsx
+// File: src/pages/admin/AdminMasterDataView.jsx
+// Fungsi: Modul pengelolaan data master referensi sistem (provinsi, agama, jenis fasilitas, periode tahun, dan sumber data).
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import { 
@@ -6,6 +8,8 @@ import {
   MapPin, Heart, Building, Calendar, Bookmark
 } from 'lucide-react';
 
+// Menampilkan antarmuka manajemen tabel master referensi dengan sub-tab terpisah untuk tiap entitas master.
+// Input props: -. Output: tampilan tab master data.
 export default function AdminMasterDataView() {
   const [activeSubTab, setActiveSubTab] = useState('provinsi'); // 'provinsi', 'agama', 'jenis', 'periode', 'sumber'
   const [dataList, setDataList] = useState([]);

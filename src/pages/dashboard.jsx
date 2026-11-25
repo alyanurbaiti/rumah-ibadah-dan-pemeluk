@@ -1,9 +1,13 @@
-// src/pages/dashboard.jsx
+// File: src/pages/dashboard.jsx
+// Fungsi: Halaman tabel ringkasan agregat rumah ibadah per provinsi dengan filter pencarian instan (versi ringan).
+// Dipakai oleh: App.jsx (rute alternatif).
 import React, { useState, useMemo } from 'react';
 import { processRumahIbadahData } from '../utils/dashboardHelper';
 import { formatNumber, getMasterData } from '../services/dataService';
 import { useData } from '../context/DataContext';
 
+// Menampilkan tabel rekapitulasi jumlah rumah ibadah 6 agama per provinsi beserta total agregat nasional.
+// Input props: -. Output: elemen tabel ringkasan dashboard.
 const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const { dataVersion, latestYear } = useData();

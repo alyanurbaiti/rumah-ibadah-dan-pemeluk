@@ -1,9 +1,13 @@
-// src/pages/admin/AdminPage.jsx
+// File: src/pages/admin/AdminPage.jsx
+// Fungsi: Komponen gerbang (gatekeeper) rute panel admin yang memeriksa status sesi login aktif sebelum merender layout.
+// Dipakai oleh: App.jsx.
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import AdminLoginPage from './AdminLoginPage';
 import AdminLayout from './AdminLayout';
 
+// Memeriksa token sesi autentikasi dan merender AdminLoginPage jika belum login, atau AdminLayout jika sudah terverifikasi.
+// Input props: navigate. Output: elemen halaman admin atau login.
 export default function AdminPage({ navigate }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);

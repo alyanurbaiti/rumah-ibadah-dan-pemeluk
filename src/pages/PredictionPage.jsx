@@ -1,4 +1,6 @@
-// src/pages/PredictionPage.jsx
+// File: src/pages/PredictionPage.jsx
+// Fungsi: Halaman proyeksi dan peramalan data masa depan (2026-2030) menggunakan metode Ordinary Least Squares (OLS) linear regression.
+// Dipakai oleh: App.jsx.
 import React, { useState, useMemo } from 'react';
 import ReligionPicker from '../components/ReligionPicker';
 import StatCard from '../components/StatCard';
@@ -24,6 +26,8 @@ import {
 } from '../services/dataService';
 import { RELIGIONS, WILAYAH_LIST } from '../data/religionConfig';
 
+// Menampilkan halaman proyeksi tren masa depan (2026-2030) dengan switcher metrik, cakupan horizon tahun, dan kartu statistik prediksi.
+// Input props: navigate. Output: tampilan halaman Prediksi Masa Depan.
 const PredictionPage = ({ navigate }) => {
   const { dataVersion } = useData();
 

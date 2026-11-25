@@ -1,4 +1,6 @@
-// src/pages/ReligionDetailPage.jsx
+// File: src/pages/ReligionDetailPage.jsx
+// Fungsi: Halaman rincian mendalam untuk satu agama resmi dengan kartu tipologi fasilitas, peta spasial, tren, dan tabel historis.
+// Dipakai oleh: App.jsx.
 import React, { useState, useMemo, useEffect } from 'react';
 import { RELIGIONS } from '../data/religionConfig';
 import ReligionPicker from '../components/ReligionPicker';
@@ -24,6 +26,8 @@ import {
 } from '../components/Icons';
 import { getReligionImage } from '../utils/religionImages';
 
+// Menampilkan halaman analitik terperinci untuk satu agama resmi dengan filter wilayah dan tahun data.
+// Input props: slug (slug/id agama), initialProvinsi, initialYear, navigate. Output: tampilan halaman Detail Agama.
 const ReligionDetailPage = ({
   slug = 'islam',
   initialProvinsi = 'Semua',

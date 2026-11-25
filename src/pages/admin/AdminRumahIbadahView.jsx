@@ -1,4 +1,6 @@
-// src/pages/admin/AdminRumahIbadahView.jsx
+// File: src/pages/admin/AdminRumahIbadahView.jsx
+// Fungsi: Modul CRUD pengelolaan data fasilitas rumah ibadah dengan filter tahun, provinsi, agama, tipologi jenis, dan paginasi.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useEffect, useMemo } from 'react';
 import { adminService } from '../../services/adminService';
 import { isYearPartial } from '../../services/dataService';
@@ -7,6 +9,8 @@ import {
   X, AlertCircle, CheckCircle2, RotateCcw
 } from 'lucide-react';
 
+// Menampilkan tabel fasilitas rumah ibadah beserta modal form tambah/edit/hapus dan filter multi-kategori.
+// Input props: isReadOnly (boolean: mode baca saja untuk analis). Output: tampilan tab manajemen rumah ibadah.
 export default function AdminRumahIbadahView({ isReadOnly = false }) {
   const [data, setData] = useState([]);
   const [total, setTotal] = useState(0);

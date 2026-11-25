@@ -1,4 +1,6 @@
-// src/pages/admin/AdminUsersView.jsx
+// File: src/pages/admin/AdminUsersView.jsx
+// Fungsi: Modul manajemen pengguna panel admin untuk membuat akun baru, mereset password, membuka kunci (unlock), dan menghapus user.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import { 
@@ -6,6 +8,8 @@ import {
   X, AlertCircle, CheckCircle2, ShieldCheck, Clock
 } from 'lucide-react';
 
+// Menampilkan daftar pengguna terdaftar beserta kontrol pembuatan akun, ganti role (admin/analis), dan reset password.
+// Input props: currentUser (objek admin yang sedang login). Output: tampilan tab kelola pengguna.
 export default function AdminUsersView({ currentUser }) {
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);

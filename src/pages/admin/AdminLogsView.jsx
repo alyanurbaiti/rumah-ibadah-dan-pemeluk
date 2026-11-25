@@ -1,4 +1,6 @@
-// src/pages/admin/AdminLogsView.jsx
+// File: src/pages/admin/AdminLogsView.jsx
+// Fungsi: Modul audit log aktivitas sistem untuk mencatat dan memantau seluruh operasi login, mutasi data, dan import.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import { 
@@ -6,6 +8,8 @@ import {
   X, Filter, RotateCcw, Clock, Shield, Globe
 } from 'lucide-react';
 
+// Menampilkan daftar log audit sistem terpaginasi dengan filter aksi, entitas target, pencarian deskripsi, dan modal detail payload.
+// Input props: -. Output: tampilan tab log aktivitas.
 export default function AdminLogsView() {
   const [logs, setLogs] = useState([]);
   const [total, setTotal] = useState(0);

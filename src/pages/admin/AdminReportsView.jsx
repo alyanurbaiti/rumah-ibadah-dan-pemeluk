@@ -1,9 +1,13 @@
-// src/pages/admin/AdminReportsView.jsx
+// File: src/pages/admin/AdminReportsView.jsx
+// Fungsi: Modul pelaporan analitik cetak dan ekspor ringkasan data menurut rekapitulasi provinsi atau agama.
+// Dipakai oleh: AdminLayout.jsx.
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import { isYearPartial } from '../../services/dataService';
 import { Download, Printer, Filter, FileText, BarChart3, MapPin, Building2, Users } from 'lucide-react';
 
+// Menampilkan lembar laporan komprehensif tahunan dengan dukungan cetak printer (print stylesheet) dan ekspor CSV.
+// Input props: -. Output: tampilan tab laporan admin.
 export default function AdminReportsView() {
   const [reportType, setReportType] = useState('province'); // 'province' or 'religion'
   const [selectedTahun, setSelectedTahun] = useState('2025');

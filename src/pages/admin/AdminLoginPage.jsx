@@ -1,8 +1,12 @@
-// src/pages/admin/AdminLoginPage.jsx
+// File: src/pages/admin/AdminLoginPage.jsx
+// Fungsi: Halaman autentikasi login administrator dengan validasi kredensial, proteksi brute-force, dan toggle visibilitas kata sandi.
+// Dipakai oleh: AdminPage.jsx.
 import { useState } from 'react';
 import { adminService } from '../../services/adminService';
 import { Lock, User, AlertCircle, ArrowLeft, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 
+// Menampilkan form login panel admin dengan penanganan status loading, error autentikasi, dan akun terkunci.
+// Input props: onLoginSuccess (callback login berhasil), navigate. Output: halaman form login.
 export default function AdminLoginPage({ onLoginSuccess, navigate }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
