@@ -1,21 +1,23 @@
-// server/middleware/auth.js
+// File: server/middleware/auth.js
+// Fungsi: Middleware autentikasi token JWT dan otorisasi kontrol akses berbasis peran (RBAC).
+// Hubungan: Melindungi seluruh rute admin di adminRoutes.js, importRoutes.js, dan endpoint profil di authRoutes.js.
+
 import jwt from 'jsonwebtoken';
 import pool from '../db.js';
 
 export const JWT_SECRET = process.env.JWT_SECRET || 'kemenag_dashboard_admin_jwt_secret_key_2026_super_secure';
 
-/**
- * Middleware to verify JWT from httpOnly cookie or Authorization header
- */
+// Memverifikasi keabsahan JWT dari cookie httpOnly atau header Authorization Bearer serta memeriksa status penguncian akun
+// Input: req, res, next | Dampak: Mengisi req.user jika valid; mengembalikan HTTP 401 (tidak sah) atau 403 (akun terkunci)
 export async function requireAuth(req, res, next) {
   try {
     let token = null;
 
-    // 1. Check httpOnly cookie
+    // 1. Memeriksa keberadaan cookie otentikasi httpOnly
     if (req.cookies && req.cookies.auth_token) {
       token = req.cookies.auth_token;
     } 
-    // 2. Check Authorization Bearer header
+    // 2. Memeriksa alternatif header Authorization Bearer
     else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
     }
@@ -27,7 +29,7 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    // Verify token
+    // Verifikasi tanda tangan digital token JWT
     let decoded;
     try {
       decoded = jwt.verify(token, JWT_SECRET);
@@ -45,7 +47,7 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    // Check user in database
+    // Memverifikasi status pengguna dan masa penguncian akun dari database MySQL
     const [rows] = await pool.query(
       'SELECT id, username, nama_lengkap, role, failed_attempts, locked_until FROM users WHERE id = ?',
       [decoded.id]
@@ -60,7 +62,7 @@ export async function requireAuth(req, res, next) {
 
     const user = rows[0];
 
-    // Check if account is locked
+    // Memeriksa apakah akun masih dalam status terkunci akibat kegagalan login berulang
     if (user.locked_until && new Date(user.locked_until) > new Date()) {
       const remainingMinutes = Math.ceil((new Date(user.locked_until) - new Date()) / 60000);
       return res.status(403).json({
@@ -81,9 +83,8 @@ export async function requireAuth(req, res, next) {
   }
 }
 
-/**
- * Middleware to check if user has admin role
- */
+// Memastikan pengguna yang terautentikasi memiliki peran Administrator (admin)
+// Input: req, res, next | Dampak: Mengizinkan request jika role === 'admin', atau mengembalikan HTTP 403 Forbidden
 export function requireAdmin(req, res, next) {
   if (!req.user) {
     return res.status(401).json({
@@ -103,9 +104,8 @@ export function requireAdmin(req, res, next) {
   next();
 }
 
-/**
- * Middleware to check if user has any of allowed roles (e.g. ['admin', 'analis'])
- */
+// Middleware pembuat filter otorisasi berdasarkan daftar peran yang diperbolehkan
+// Input: allowedRoles (array string, contoh: ['admin', 'analis']) | Output: Fungsi middleware Express
 export function requireRole(allowedRoles = ['admin']) {
   return (req, res, next) => {
     if (!req.user) {
@@ -127,10 +127,8 @@ export function requireRole(allowedRoles = ['admin']) {
   };
 }
 
-/**
- * Middleware allowing GET for read-only roles (analis/admin),
- * but rejecting any mutation (POST/PUT/DELETE) for non-admin roles with 403.
- */
+// Mengizinkan metode baca (GET) untuk Analis dan Admin, namun memblokir mutasi (POST/PUT/DELETE) bagi Analis
+// Input: req, res, next | Dampak: Mengembalikan HTTP 403 Forbidden jika pengguna non-admin mencoba mutasi data
 export function requireReadOnlyOrAdmin(req, res, next) {
   if (!req.user) {
     return res.status(401).json({
@@ -144,7 +142,7 @@ export function requireReadOnlyOrAdmin(req, res, next) {
       return next();
     }
   } else {
-    // POST, PUT, DELETE, etc.
+    // Operasi mutasi data (POST, PUT, DELETE, PATCH) hanya diperuntukkan bagi Administrator
     if (req.user.role === 'admin') {
       return next();
     }

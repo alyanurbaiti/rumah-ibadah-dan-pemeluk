@@ -1,19 +1,11 @@
-// server/services/logService.js
+// File: server/services/logService.js
+// Fungsi: Layanan pencatatan rekam jejak audit (audit log) atas semua aktivitas pengguna ke tabel activity_logs.
+// Hubungan: Dipanggil oleh authRoutes.js, adminRoutes.js, dan importRoutes.js pada setiap mutasi data atau percobaan masuk.
+
 import pool from '../db.js';
 
-/**
- * Log an administrative activity to the activity_logs table
- * @param {Object} params
- * @param {number|null} params.userId
- * @param {string} params.username
- * @param {string} params.action - LOGIN, LOGIN_FAILED, LOGOUT, CHANGE_PASSWORD, CREATE, UPDATE, DELETE, IMPORT_CSV
- * @param {string} params.entity - auth, penduduk, rumah_ibadah, provinsi, master_agama, master_jenis, master_periode, master_sumber, users
- * @param {string|number|null} params.entityId
- * @param {string} params.deskripsi
- * @param {any} [params.nilaiSebelum]
- * @param {any} [params.nilaiSesudah]
- * @param {import('express').Request} [params.req]
- */
+// Menyimpan baris rekam aktivitas administratif ke tabel activity_logs termasuk nilai sebelum dan sesudah perubahan
+// Input: Objek parameter (userId, username, action, entity, entityId, deskripsi, nilaiSebelum, nilaiSesudah, req) | Output: Promise void
 export async function logActivity({
   userId = null,
   username = 'Sistem',
@@ -26,6 +18,7 @@ export async function logActivity({
   req = null
 }) {
   try {
+    // Mendeteksi alamat IP pemohon melalui header proxy atau socket koneksi
     let ipAddress = '127.0.0.1';
     if (req) {
       ipAddress =
@@ -35,6 +28,7 @@ export async function logActivity({
         '127.0.0.1';
     }
 
+    // Query penyisipan rekam aktivitas ke tabel activity_logs
     const query = `
       INSERT INTO activity_logs 
       (user_id, username, action, entity, entity_id, deskripsi, nilai_sebelum, nilai_sesudah, ip_address, created_at)

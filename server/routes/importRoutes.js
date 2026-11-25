@@ -1,4 +1,7 @@
-// server/routes/importRoutes.js
+// File: server/routes/importRoutes.js
+// Fungsi: Menangani alur pengunggahan, parsing, pratinjau validasi baris, dan komit batch impor CSV ke database.
+// Hubungan: Dipanggil oleh AdminImportCsvView.jsx, menggunakan middleware auth, layanan logService, dan metaService.
+
 import express from 'express';
 import multer from 'multer';
 import pool from '../db.js';
@@ -9,26 +12,27 @@ import { incrementDataVersion } from '../services/metaService.js';
 const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+  limits: { fileSize: 10 * 1024 * 1024 } // Batas maksimum berkas unggahan: 10MB
 });
 
+// Seluruh rute impor wajib terautentikasi dan memiliki hak akses Administrator
 router.use(requireAuth);
 router.use(requireAdmin);
 
-/**
- * Helper to parse CSV string into array of objects handling commas or semicolons and quotes
- */
+// Mengurai berkas CSV menjadi array objek baris dengan dukungan pemisah koma atau titik-koma serta tanda kutip ganda
+// Input: buffer (Buffer berkas CSV) | Output: Objek { headers: string[], rows: Array<{ rowNumber, data }> }
 function parseCSV(buffer) {
-  const content = buffer.toString('utf-8').replace(/^\uFEFF/, ''); // Strip BOM
+  const content = buffer.toString('utf-8').replace(/^\uFEFF/, ''); // Menghapus tanda BOM UTF-8 jika ada
   const lines = content.split(/\r?\n/).filter(line => line.trim().length > 0);
   if (lines.length === 0) return { headers: [], rows: [] };
 
-  // Detect delimiter (, or ;)
+  // Deteksi otomatis pemisah kolom (koma atau titik-koma) berdasarkan kemunculan terbanyak di baris tajuk
   const headerLine = lines[0];
   const commaCount = (headerLine.match(/,/g) || []).length;
   const semiCount = (headerLine.match(/;/g) || []).length;
   const delimiter = semiCount > commaCount ? ';' : ',';
 
+  // Membagi baris teks dengan mempertimbangkan karakter tanda kutip pembungkus
   function splitLine(line) {
     const result = [];
     let current = '';
@@ -59,7 +63,7 @@ function parseCSV(buffer) {
 
   for (let i = 1; i < lines.length; i++) {
     const rawValues = splitLine(lines[i]).map(v => v.replace(/^["']|["']$/g, '').trim());
-    if (rawValues.every(v => v === '')) continue; // Skip empty row
+    if (rawValues.every(v => v === '')) continue; // Melewati baris kosong
     const rowObj = {};
     rawHeaders.forEach((header, index) => {
       rowObj[header] = rawValues[index] !== undefined ? rawValues[index] : '';
@@ -70,12 +74,11 @@ function parseCSV(buffer) {
   return { headers: rawHeaders, rows };
 }
 
-/**
- * POST /api/admin/import/preview
- */
+// Endpoint pratinjau dan validasi awal baris data file CSV sebelum disimpan permanen
+// Method: POST /api/admin/import/preview | Akses: Administrator | Input: FormData (file, targetType)
 router.post('/preview', upload.single('file'), async (req, res) => {
   try {
-    const { targetType } = req.body; // 'penduduk' or 'rumah_ibadah'
+    const { targetType } = req.body; // 'penduduk' atau 'rumah_ibadah'
 
     if (!targetType || !['penduduk', 'rumah_ibadah'].includes(targetType)) {
       return res.status(400).json({
@@ -100,7 +103,7 @@ router.post('/preview', upload.single('file'), async (req, res) => {
       });
     }
 
-    // Cache master provinces and religions for fast validation
+    // Mengambil master provinsi dan agama sebagai referensi validasi cepat dalam memori
     const [provinces] = await pool.query('SELECT kode_wilayah, nama FROM provinsi');
     const provByCode = new Map(provinces.map(p => [String(p.kode_wilayah), p.nama]));
     const provByName = new Map(provinces.map(p => [p.nama.toLowerCase().trim(), p.kode_wilayah]));
@@ -108,7 +111,7 @@ router.post('/preview', upload.single('file'), async (req, res) => {
     const [agamas] = await pool.query('SELECT nama FROM master_agama');
     const validAgamas = new Set(agamas.map(a => a.nama.toLowerCase().trim()));
 
-    // Existing records in DB for duplicate checking
+    // Mengambil kunci unik baris yang sudah ada di database untuk pemeriksaan data duplikat
     let existingSet = new Set();
     if (targetType === 'penduduk') {
       const [existing] = await pool.query('SELECT CONCAT(tahun, "_", kode_wilayah, "_", LOWER(agama)) as k FROM penduduk');
@@ -125,14 +128,14 @@ router.post('/preview', upload.single('file'), async (req, res) => {
       const d = r.data;
       const errors = [];
 
-      // 1. Tahun
+      // 1. Validasi nilai Tahun (harus berupa rentang tahun realistis 1990-2050)
       const rawTahun = d.tahun || d['tahun data'] || d['periode'];
       const yr = Number(rawTahun);
       if (!rawTahun || isNaN(yr) || yr < 1990 || yr > 2050) {
         errors.push(`Tahun tidak valid: "${rawTahun || ''}" (harus angka antara 1990-2050)`);
       }
 
-      // 2. Kode Wilayah / Provinsi
+      // 2. Validasi Kode Wilayah atau pencocokan Nama Provinsi
       let rawKode = String(d.kode_wilayah || d['kode wilayah'] || d.kode || '').trim();
       const rawProv = String(d.provinsi || d['nama provinsi'] || '').trim();
 
@@ -151,7 +154,7 @@ router.post('/preview', upload.single('file'), async (req, res) => {
 
       const provName = provByCode.get(rawKode) || rawProv || 'Tidak Diketahui';
 
-      // 3. Agama
+      // 3. Validasi Nama Agama sesuai daftar master agama
       const rawAgama = String(d.agama || '').trim();
       if (!rawAgama) {
         errors.push('Kolom agama wajib diisi');
@@ -159,7 +162,7 @@ router.post('/preview', upload.single('file'), async (req, res) => {
         errors.push(`Agama "${rawAgama}" tidak dikenali dalam master data agama`);
       }
 
-      // 4. Jenis Rumah Ibadah (only for rumah_ibadah)
+      // 4. Validasi Jenis Rumah Ibadah (khusus impor rumah_ibadah)
       let rawJenis = '';
       if (targetType === 'rumah_ibadah') {
         rawJenis = String(d.jenis || d['jenis rumah ibadah'] || d['jenis_rumah_ibadah'] || '').trim();
@@ -168,14 +171,14 @@ router.post('/preview', upload.single('file'), async (req, res) => {
         }
       }
 
-      // 5. Jumlah
+      // 5. Validasi Jumlah (harus bilangan bulat positif atau nol)
       const rawJumlah = d.jumlah !== undefined ? d.jumlah : (d.jumlah_penduduk || d.jumlah_rumah_ibadah || d['jumlah']);
       const jml = parseInt(rawJumlah, 10);
       if (rawJumlah === undefined || rawJumlah === '' || isNaN(jml) || jml < 0) {
         errors.push(`Jumlah tidak valid: "${rawJumlah || ''}" (harus angka positif atau 0)`);
       }
 
-      // 6. Duplicate checking
+      // 6. Pemeriksaan duplikasi data ganda di dalam file CSV maupun di database
       let uniqueKey = '';
       if (targetType === 'penduduk') {
         uniqueKey = `${yr}_${rawKode}_${rawAgama.toLowerCase()}`;
@@ -224,9 +227,8 @@ router.post('/preview', upload.single('file'), async (req, res) => {
   }
 });
 
-/**
- * POST /api/admin/import/commit
- */
+// Endpoint eksekusi penyimpanan baris data valid ke database dalam transaksi atomik
+// Method: POST /api/admin/import/commit | Akses: Administrator | Dampak: Batch insert, penambahan periode, versi++, audit log
 router.post('/commit', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -260,6 +262,7 @@ router.post('/commit', async (req, res) => {
 
     const BATCH_SIZE = 500;
 
+    // Penyisipan batch data penduduk
     if (targetType === 'penduduk') {
       const insertRows = validRows.map(r => [
         Number(r.tahun),
@@ -275,7 +278,9 @@ router.post('/commit', async (req, res) => {
           [batch]
         );
       }
-    } else {
+    } 
+    // Penyisipan batch data rumah ibadah
+    else {
       const insertRows = validRows.map(r => [
         Number(r.tahun),
         String(r.kode_wilayah),
@@ -293,7 +298,7 @@ router.post('/commit', async (req, res) => {
       }
     }
 
-    // Auto-register distinct imported years into master_periode
+    // Otomatis mendaftarkan tahun data yang diimpor ke tabel master_periode
     const importedYears = [...new Set(validRows.map(r => Number(r.tahun)).filter(y => !isNaN(y)))];
     for (const yr of importedYears) {
       await connection.query(
@@ -302,11 +307,12 @@ router.post('/commit', async (req, res) => {
       );
     }
 
-    // Increment data version in the same transaction
+    // Menaikkan versi data global di dalam transaksi yang sama
     await incrementDataVersion(connection);
 
     await connection.commit();
 
+    // Mencatat aktivitas keberhasilan impor ke audit log
     await logActivity({
       userId: req.user.id,
       username: req.user.username,

@@ -1,12 +1,14 @@
-// server/services/metaService.js
+// File: server/services/metaService.js
+// Fungsi: Mengelola dan memperbarui nomor versi data global pada tabel data_meta untuk sinkronisasi antarmuka.
+// Hubungan: Dipanggil oleh adminRoutes.js dan importRoutes.js setiap ada mutasi data, serta publicRoutes.js saat polling.
+
 import pool from '../db.js';
 
-/**
- * Increment the data_version in data_meta table.
- * Can be executed on an existing connection (for transactions) or the default pool.
- */
+// Menaikkan nilai versi data (data_version) pada tabel data_meta secara inkremental (+1)
+// Input: client (pool default atau koneksi transaksi aktif) | Output: Objek { versi, updated_at }
 export async function incrementDataVersion(client = pool) {
   try {
+    // Memperbarui versi data secara atomik menggunakan klausul ON DUPLICATE KEY UPDATE
     await client.query(`
       INSERT INTO data_meta (kunci, versi)
       VALUES ('data_version', 1)
@@ -22,15 +24,15 @@ export async function incrementDataVersion(client = pool) {
   }
 }
 
-/**
- * Get current data version metadata
- */
+// Mengambil nomor versi dan cap waktu pembaruan data global saat ini dari tabel data_meta
+// Input: Tidak ada | Output: Objek { versi: number, updated_at: Date }
 export async function getDataVersion() {
   try {
     const [rows] = await pool.query(`
       SELECT versi, updated_at FROM data_meta WHERE kunci = 'data_version'
     `);
     if (rows.length === 0) {
+      // Inisialisasi awal versi data ke nilai 1 jika baris belum tersedia
       await pool.query(`
         INSERT IGNORE INTO data_meta (kunci, versi) VALUES ('data_version', 1)
       `);
@@ -42,4 +44,3 @@ export async function getDataVersion() {
     throw error;
   }
 }
-

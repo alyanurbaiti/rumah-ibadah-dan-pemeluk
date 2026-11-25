@@ -1,3 +1,7 @@
+// File: server/import.js
+// Fungsi: Skrip pemindahan data awal (data seeder) dari file JSON ke tabel MySQL provinsi, rumah_ibadah, dan penduduk.
+// Hubungan: Dijalankan via CLI (node server/import.js) saat pertama kali mengisi database dari data mentah server/data/*.json.
+
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -7,7 +11,7 @@ import mysql from 'mysql2/promise';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load .env
+// Memuat konfigurasi koneksi database dari file .env
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const DB_CONFIG = {
@@ -18,6 +22,8 @@ const DB_CONFIG = {
   port: Number(process.env.DB_PORT) || 3306
 };
 
+// Mengelompokkan kode wilayah provinsi ke dalam 5 klaster gugus pulau di Indonesia
+// Input: kode (string|number, 2 digit kode provinsi BPS/Kemendagri) | Output: Nama gugus wilayah (string)
 function getGugusWilayah(kode) {
   const k = Number(kode);
   if (k >= 31 && k <= 36) return 'Jawa';
@@ -28,12 +34,14 @@ function getGugusWilayah(kode) {
   return null;
 }
 
+// Membaca file data JSON, mengosongkan tabel lama, dan menyisipkan data secara batch ke MySQL
+// Input: Tidak ada | Output: Promise void (mencatat progres pengunggahan ke konsol)
 async function runImport() {
   console.log('Connecting to database:', DB_CONFIG.database);
   const connection = await mysql.createConnection(DB_CONFIG);
 
   try {
-    // 1. Read JSON data from server/data
+    // 1. Membaca data JSON mentah dari folder server/data
     const rumahIbadahPath = path.join(__dirname, 'data', 'rumahIbadah.json');
     const pendudukPath = path.join(__dirname, 'data', 'penduduk.json');
 
@@ -43,7 +51,7 @@ async function runImport() {
     console.log(`Loaded ${rumahIbadahData.length} records from rumahIbadah.json`);
     console.log(`Loaded ${pendudukData.length} records from penduduk.json`);
 
-    // 2. Truncate existing tables safely
+    // 2. Mengosongkan isi tabel lama dengan menonaktifkan sementara pemeriksaan foreign key
     console.log('Clearing existing tables...');
     await connection.query('SET FOREIGN_KEY_CHECKS = 0');
     await connection.query('TRUNCATE TABLE rumah_ibadah');
@@ -51,7 +59,7 @@ async function runImport() {
     await connection.query('TRUNCATE TABLE provinsi');
     await connection.query('SET FOREIGN_KEY_CHECKS = 1');
 
-    // 3. Populate provinsi
+    // 3. Mengumpulkan daftar kode dan nama provinsi unik dari data rumah ibadah
     const provinceMap = new Map();
     rumahIbadahData.forEach((item) => {
       const code = String(item['Kode Wilayah']).trim();
@@ -61,7 +69,7 @@ async function runImport() {
       }
     });
 
-    // Reverse lookup map for province name -> code
+    // Peta pembantu untuk pencocokan nama provinsi ke kode wilayah
     const nameToCodeMap = new Map();
     for (const [code, name] of provinceMap.entries()) {
       nameToCodeMap.set(name.toLowerCase(), code);
@@ -73,13 +81,14 @@ async function runImport() {
       getGugusWilayah(kode)
     ]);
 
+    // Memasukkan data master provinsi ke tabel provinsi
     await connection.query(
       'INSERT INTO provinsi (kode_wilayah, nama, gugus_wilayah) VALUES ?',
       [provRows]
     );
     console.log(`Inserted ${provRows.length} provinces.`);
 
-    // 4. Batch insert rumah_ibadah
+    // 4. Batch insert data rumah ibadah per kelipatan 500 baris
     const BATCH_SIZE = 500;
     const rumahIbadahRows = rumahIbadahData.map((item) => [
       Number(item['Tahun']),
@@ -98,7 +107,7 @@ async function runImport() {
     }
     console.log(`Inserted ${rumahIbadahRows.length} rumah_ibadah records.`);
 
-    // 5. Batch insert penduduk
+    // 5. Batch insert data penduduk per kelipatan 500 baris dengan pemulihan kode wilayah
     const pendudukRows = pendudukData.map((item) => {
       let code = String(item.kode_wilayah || '').trim();
       if (!provinceMap.has(code)) {
@@ -131,4 +140,5 @@ async function runImport() {
   }
 }
 
+// Menjalankan skrip impor
 runImport();

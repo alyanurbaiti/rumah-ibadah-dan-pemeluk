@@ -1,4 +1,7 @@
-// server/routes/adminRoutes.js
+// File: server/routes/adminRoutes.js
+// Fungsi: Menyediakan seluruh endpoint operasional panel admin (statistik dashboard, CRUD penduduk & rumah ibadah, master data, users, logs, laporan).
+// Hubungan: Dipanggil oleh modul-modul admin di frontend via adminService.js; mengimplementasikan otorisasi RBAC (Administrator vs Pimpinan/Analis).
+
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import pool from '../db.js';
@@ -9,11 +12,10 @@ import analyticsRoutes, { getAgamaCondition } from './analyticsRoutes.js';
 
 const router = express.Router();
 
-// Apply auth check to all /api/admin routes
+// Seluruh rute di bawah /api/admin/* wajib terautentikasi (requireAuth)
 router.use(requireAuth);
 
-// Global mutation guard for role Pimpinan/Analis:
-// All POST, PUT, DELETE, PATCH requests are strictly forbidden for non-admin roles (HTTP 403)
+// Middleware penjaga mutasi global: Melarang metode POST, PUT, DELETE, PATCH untuk peran selain Administrator (HTTP 403 Forbidden)
 router.use((req, res, next) => {
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
     if (req.user?.role !== 'admin') {
@@ -27,14 +29,14 @@ router.use((req, res, next) => {
   next();
 });
 
-// Admin-only modules (forbidden for Pimpinan/Analis even on GET - HTTP 403)
+// Modul khusus Administrator: Manajemen pengguna dan log aktivitas terlarang untuk Analis bahkan pada metode GET (HTTP 403)
 router.use('/users', requireAdmin);
 router.use('/logs', requireAdmin);
 
-// Mount Analytics Routes (/api/admin/analitik/{peta, tren, rasio, bandingkan})
+// Memasang sub-rute analitik lanjutan (/peta, /tren, /rasio)
 router.use('/analitik', analyticsRoutes);
 
-// Shared route alias /api/admin/dashboard -> dashboard-stats
+// Alias rute dashboard untuk meneruskan permintaan ke endpoint /dashboard-stats
 router.get('/dashboard', async (req, res, next) => {
   req.url = '/dashboard-stats';
   return router.handle(req, res, next);
@@ -43,6 +45,9 @@ router.get('/dashboard', async (req, res, next) => {
 // ==========================================
 // 1. DASHBOARD STATS
 // ==========================================
+
+// Mengambil ringkasan statistik agregat dashboard panel admin (tahun terpilih, total kumulatif, log aktivitas terbaru, dan distribusi agama)
+// Method: GET /api/admin/dashboard-stats | Akses: Terautentikasi (Admin & Analis) | Query: tahun (opsional, default: tahun terbaru)
 router.get('/dashboard-stats', async (req, res) => {
   try {
     // 1. Determine available years and target year
@@ -130,7 +135,8 @@ router.get('/dashboard-stats', async (req, res) => {
 // 2. DATA PENDUDUK (CRUD)
 // ==========================================
 
-// GET /api/admin/penduduk
+// Mengambil daftar data kependudukan dengan paginasi, pencarian teks, filter tahun, kode wilayah, agama, dan opsi pengurutan kolom
+// Method: GET /api/admin/penduduk | Akses: Terautentikasi (Admin & Analis) | Query: page, limit, search, tahun, kode_wilayah, agama, sortBy, sortOrder
 router.get('/penduduk', async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -214,7 +220,8 @@ router.get('/penduduk', async (req, res) => {
   }
 });
 
-// POST /api/admin/penduduk (Create - Rejects duplicate)
+// Menambahkan data penduduk baru ke database dengan penolakan terhadap duplikasi entri (tahun, kode wilayah, dan agama yang sama)
+// Method: POST /api/admin/penduduk | Akses: Administrator | Dampak: Insert tabel penduduk, sinkronisasi master_periode, versi data++, log aktivitas
 router.post('/penduduk', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -300,7 +307,8 @@ router.post('/penduduk', async (req, res) => {
   }
 });
 
-// PUT /api/admin/penduduk/:id (Update)
+// Memperbarui rekaman data penduduk berdasarkan ID dengan validasi pencegahan duplikasi data ganda di baris lain
+// Method: PUT /api/admin/penduduk/:id | Akses: Administrator | Dampak: Update tabel penduduk, sinkronisasi periode, versi data++, log aktivitas
 router.put('/penduduk/:id', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -386,7 +394,8 @@ router.put('/penduduk/:id', async (req, res) => {
   }
 });
 
-// DELETE /api/admin/penduduk/:id
+// Menghapus rekaman data penduduk berdasarkan ID dari database
+// Method: DELETE /api/admin/penduduk/:id | Akses: Administrator | Dampak: Delete baris tabel penduduk, versi data++, pencatatan log aktivitas
 router.delete('/penduduk/:id', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -435,7 +444,8 @@ router.delete('/penduduk/:id', async (req, res) => {
 // 3. DATA RUMAH IBADAH (CRUD)
 // ==========================================
 
-// GET /api/admin/rumah-ibadah
+// Mengambil daftar fasilitas rumah ibadah dengan paginasi, pencarian multi-kolom, filter tahun, kode wilayah, agama, jenis, dan sorting
+// Method: GET /api/admin/rumah-ibadah | Akses: Terautentikasi (Admin & Analis) | Query: page, limit, search, tahun, kode_wilayah, agama, jenis, sortBy, sortOrder
 router.get('/rumah-ibadah', async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -522,7 +532,8 @@ router.get('/rumah-ibadah', async (req, res) => {
   }
 });
 
-// POST /api/admin/rumah-ibadah (Create - Rejects duplicate)
+// Menambahkan data rumah ibadah baru dengan validasi keunikan kombinasi (tahun, kode wilayah, agama, jenis)
+// Method: POST /api/admin/rumah-ibadah | Akses: Administrator | Dampak: Insert tabel rumah_ibadah, sinkronisasi periode, versi data++, log aktivitas
 router.post('/rumah-ibadah', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -609,7 +620,8 @@ router.post('/rumah-ibadah', async (req, res) => {
   }
 });
 
-// PUT /api/admin/rumah-ibadah/:id (Update)
+// Memperbarui rekaman data rumah ibadah berdasarkan ID dengan pengecekan bebas duplikasi di baris lain
+// Method: PUT /api/admin/rumah-ibadah/:id | Akses: Administrator | Dampak: Update tabel rumah_ibadah, versi data++, pencatatan log aktivitas
 router.put('/rumah-ibadah/:id', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -696,7 +708,8 @@ router.put('/rumah-ibadah/:id', async (req, res) => {
   }
 });
 
-// DELETE /api/admin/rumah-ibadah/:id
+// Menghapus data fasilitas rumah ibadah berdasarkan ID dari database
+// Method: DELETE /api/admin/rumah-ibadah/:id | Akses: Administrator | Dampak: Delete baris tabel rumah_ibadah, versi data++, pencatatan log aktivitas
 router.delete('/rumah-ibadah/:id', async (req, res) => {
   const connection = await pool.getConnection();
   try {
@@ -745,7 +758,8 @@ router.delete('/rumah-ibadah/:id', async (req, res) => {
 // 4. MASTER DATA (Provinsi, Agama, Jenis, Periode, Sumber Data)
 // ==========================================
 
-// Master Provinsi
+// Mengambil seluruh master data provinsi terdaftar diurutkan berdasarkan kode wilayah
+// Method: GET /api/admin/master/provinsi | Akses: Terautentikasi (Admin & Analis) | Output: Daftar 34 provinsi
 router.get('/master/provinsi', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM provinsi ORDER BY kode_wilayah ASC');
@@ -755,6 +769,8 @@ router.get('/master/provinsi', async (req, res) => {
   }
 });
 
+// Menambahkan master data provinsi baru (kode wilayah, nama provinsi, gugus kepulauan)
+// Method: POST /api/admin/master/provinsi | Akses: Administrator | Dampak: Insert tabel provinsi, versi data++, log aktivitas
 router.post('/master/provinsi', async (req, res) => {
   try {
     const { kode_wilayah, nama, gugus_wilayah } = req.body;
@@ -791,6 +807,8 @@ router.post('/master/provinsi', async (req, res) => {
   }
 });
 
+// Memperbarui informasi nama dan gugus kepulauan master provinsi berdasarkan kode wilayah
+// Method: PUT /api/admin/master/provinsi/:kode | Akses: Administrator | Dampak: Update tabel provinsi, versi data++, log aktivitas
 router.put('/master/provinsi/:kode', async (req, res) => {
   try {
     const kode = req.params.kode;
@@ -827,6 +845,8 @@ router.put('/master/provinsi/:kode', async (req, res) => {
   }
 });
 
+// Menghapus master provinsi jika belum digunakan oleh data kependudukan atau rumah ibadah
+// Method: DELETE /api/admin/master/provinsi/:kode | Akses: Administrator | Dampak: Delete tabel provinsi, versi data++, log aktivitas
 router.delete('/master/provinsi/:kode', async (req, res) => {
   try {
     const kode = req.params.kode;
@@ -866,7 +886,8 @@ router.delete('/master/provinsi/:kode', async (req, res) => {
   }
 });
 
-// Master Agama
+// Mengambil seluruh master data agama yang diakui dalam sistem
+// Method: GET /api/admin/master/agama | Akses: Terautentikasi (Admin & Analis) | Output: Daftar master agama
 router.get('/master/agama', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM master_agama ORDER BY id ASC');
@@ -876,6 +897,8 @@ router.get('/master/agama', async (req, res) => {
   }
 });
 
+// Menambahkan kategori master agama baru ke dalam database
+// Method: POST /api/admin/master/agama | Akses: Administrator | Dampak: Insert tabel master_agama, versi data++, log aktivitas
 router.post('/master/agama', async (req, res) => {
   try {
     const { nama, slug, keterangan } = req.body;
@@ -908,6 +931,8 @@ router.post('/master/agama', async (req, res) => {
   }
 });
 
+// Memperbarui nama, slug, dan keterangan master agama berdasarkan ID
+// Method: PUT /api/admin/master/agama/:id | Akses: Administrator | Dampak: Update tabel master_agama, versi data++, log aktivitas
 router.put('/master/agama/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -941,6 +966,8 @@ router.put('/master/agama/:id', async (req, res) => {
   }
 });
 
+// Menghapus data master agama berdasarkan ID
+// Method: DELETE /api/admin/master/agama/:id | Akses: Administrator | Dampak: Delete tabel master_agama, versi data++, log aktivitas
 router.delete('/master/agama/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -966,7 +993,8 @@ router.delete('/master/agama/:id', async (req, res) => {
   }
 });
 
-// Master Jenis Rumah Ibadah
+// Mengambil daftar master jenis rumah ibadah dengan filter opsional berdasarkan agama
+// Method: GET /api/admin/master/jenis-rumah-ibadah | Akses: Terautentikasi (Admin & Analis) | Query: agama (opsional)
 router.get('/master/jenis-rumah-ibadah', async (req, res) => {
   try {
     const { agama } = req.query;
@@ -985,6 +1013,8 @@ router.get('/master/jenis-rumah-ibadah', async (req, res) => {
   }
 });
 
+// Menambahkan klasifikasi jenis rumah ibadah baru untuk agama tertentu
+// Method: POST /api/admin/master/jenis-rumah-ibadah | Akses: Administrator | Dampak: Insert master_jenis_rumah_ibadah, versi data++, log aktivitas
 router.post('/master/jenis-rumah-ibadah', async (req, res) => {
   try {
     const { agama, jenis, keterangan } = req.body;
@@ -1019,6 +1049,8 @@ router.post('/master/jenis-rumah-ibadah', async (req, res) => {
   }
 });
 
+// Menghapus klasifikasi jenis rumah ibadah berdasarkan ID
+// Method: DELETE /api/admin/master/jenis-rumah-ibadah/:id | Akses: Administrator | Dampak: Delete master_jenis_rumah_ibadah, versi data++, log aktivitas
 router.delete('/master/jenis-rumah-ibadah/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1044,7 +1076,8 @@ router.delete('/master/jenis-rumah-ibadah/:id', async (req, res) => {
   }
 });
 
-// Master Periode (Tahun)
+// Mengambil daftar seluruh periode tahun analisis serta otomatis mensinkronkan tahun baru dari data
+// Method: GET /api/admin/master/periode | Akses: Terautentikasi (Admin & Analis) | Output: Daftar master periode tahun
 router.get('/master/periode', async (req, res) => {
   try {
     // Auto sync any years from data into master_periode
@@ -1065,6 +1098,8 @@ router.get('/master/periode', async (req, res) => {
   }
 });
 
+// Menambahkan periode tahun analisis statistik baru ke database
+// Method: POST /api/admin/master/periode | Akses: Administrator | Dampak: Insert tabel master_periode, versi data++, log aktivitas
 router.post('/master/periode', async (req, res) => {
   try {
     const { tahun, status = 'aktif', keterangan } = req.body;
@@ -1098,6 +1133,8 @@ router.post('/master/periode', async (req, res) => {
   }
 });
 
+// Menghapus master periode tahun berdasarkan ID
+// Method: DELETE /api/admin/master/periode/:id | Akses: Administrator | Dampak: Delete tabel master_periode, versi data++, log aktivitas
 router.delete('/master/periode/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1123,7 +1160,8 @@ router.delete('/master/periode/:id', async (req, res) => {
   }
 });
 
-// Master Sumber Data
+// Mengambil daftar referensi sumber publikasi data resmi
+// Method: GET /api/admin/master/sumber-data | Akses: Terautentikasi (Admin & Analis) | Output: Daftar master sumber data
 router.get('/master/sumber-data', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM master_sumber_data ORDER BY id ASC');
@@ -1133,6 +1171,8 @@ router.get('/master/sumber-data', async (req, res) => {
   }
 });
 
+// Menambahkan informasi referensi sumber publikasi data baru
+// Method: POST /api/admin/master/sumber-data | Akses: Administrator | Dampak: Insert tabel master_sumber_data, versi data++, log aktivitas
 router.post('/master/sumber-data', async (req, res) => {
   try {
     const { nama, institusi, tahun_rilis, url_dokumen, keterangan } = req.body;
@@ -1162,6 +1202,8 @@ router.post('/master/sumber-data', async (req, res) => {
   }
 });
 
+// Menghapus referensi sumber data berdasarkan ID
+// Method: DELETE /api/admin/master/sumber-data/:id | Akses: Administrator | Dampak: Delete tabel master_sumber_data, versi data++, log aktivitas
 router.delete('/master/sumber-data/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1190,6 +1232,9 @@ router.delete('/master/sumber-data/:id', async (req, res) => {
 // ==========================================
 // 5. PENGGUNA (USERS)
 // ==========================================
+
+// Mengambil daftar seluruh akun pengguna panel admin beserta status penguncian akun
+// Method: GET /api/admin/users | Akses: Khusus Administrator | Output: Daftar pengguna (tanpa hash kata sandi)
 router.get('/users', async (req, res) => {
   try {
     const [rows] = await pool.query(
@@ -1201,6 +1246,8 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// Membuat akun pengguna admin atau analis baru dengan enkripsi kata sandi bcrypt
+// Method: POST /api/admin/users | Akses: Khusus Administrator | Dampak: Insert tabel users, pencatatan log aktivitas
 router.post('/users', async (req, res) => {
   try {
     const { username, password, nama_lengkap, role = 'admin' } = req.body;
@@ -1245,6 +1292,8 @@ router.post('/users', async (req, res) => {
   }
 });
 
+// Memperbarui nama lengkap dan peran hak akses pengguna berdasarkan ID
+// Method: PUT /api/admin/users/:id | Akses: Khusus Administrator | Dampak: Update tabel users, pencatatan log aktivitas
 router.put('/users/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1278,7 +1327,8 @@ router.put('/users/:id', async (req, res) => {
   }
 });
 
-// Reset password by admin
+// Mereset kata sandi akun pengguna tertentu oleh Administrator
+// Method: PUT /api/admin/users/:id/reset-password | Akses: Khusus Administrator | Dampak: Update hash password tabel users, log aktivitas
 router.put('/users/:id/reset-password', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1310,7 +1360,8 @@ router.put('/users/:id/reset-password', async (req, res) => {
   }
 });
 
-// Unlock locked account
+// Membuka status kunci akun pengguna yang terblokir akibat 5 kali kesalahan kata sandi
+// Method: PUT /api/admin/users/:id/unlock | Akses: Khusus Administrator | Dampak: Reset failed_attempts dan locked_until, log aktivitas
 router.put('/users/:id/unlock', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1335,6 +1386,8 @@ router.put('/users/:id/unlock', async (req, res) => {
   }
 });
 
+// Menghapus akun pengguna dari sistem (tidak diizinkan menghapus akun sendiri yang sedang aktif)
+// Method: DELETE /api/admin/users/:id | Akses: Khusus Administrator | Dampak: Delete baris tabel users, log aktivitas
 router.delete('/users/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -1366,6 +1419,9 @@ router.delete('/users/:id', async (req, res) => {
 // ==========================================
 // 6. LOG AKTIVITAS
 // ==========================================
+
+// Mengambil riwayat audit log aktivitas dengan paginasi, filter jenis aksi, entitas, rentang tanggal, dan pencarian teks
+// Method: GET /api/admin/logs | Akses: Khusus Administrator | Query: page, limit, action, entity, search, startDate, endDate
 router.get('/logs', async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -1428,6 +1484,9 @@ router.get('/logs', async (req, res) => {
 // ==========================================
 // 7. LAPORAN (REPORTS)
 // ==========================================
+
+// Menghasilkan rekapitulasi data agregat penduduk dan fasilitas rumah ibadah per provinsi untuk keperluan pelaporan
+// Method: GET /api/admin/reports/summary-by-province | Akses: Terautentikasi (Admin & Analis) | Query: tahun (default: 2025)
 router.get('/reports/summary-by-province', async (req, res) => {
   try {
     const { tahun } = req.query;
@@ -1468,6 +1527,8 @@ router.get('/reports/summary-by-province', async (req, res) => {
   }
 });
 
+// Menghasilkan rekapitulasi data agregat penduduk dan fasilitas rumah ibadah per agama untuk keperluan pelaporan
+// Method: GET /api/admin/reports/summary-by-religion | Akses: Terautentikasi (Admin & Analis) | Query: tahun (default: 2025)
 router.get('/reports/summary-by-religion', async (req, res) => {
   try {
     const { tahun } = req.query;

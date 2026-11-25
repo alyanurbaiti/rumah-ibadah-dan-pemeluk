@@ -1,4 +1,7 @@
-// server/routes/authRoutes.js
+// File: server/routes/authRoutes.js
+// Fungsi: Menangani alur autentikasi pengguna (login, logout, verifikasi sesi aktif, dan pembaruan kata sandi).
+// Hubungan: Dipanggil oleh adminService.js pada frontend, menggunakan middleware requireAuth dan layanan logActivity.
+
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -8,16 +11,16 @@ import { logActivity } from '../services/logService.js';
 
 const router = express.Router();
 
+// Konfigurasi opsi cookie HTTP-only dengan durasi masa berlaku 2 jam
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
-  maxAge: 2 * 60 * 60 * 1000 // 2 jam sesuai PRD
+  maxAge: 2 * 60 * 60 * 1000 // Masa berlaku 2 jam sesuai ketentuan sesi
 };
 
-/**
- * POST /api/auth/login
- */
+// Endpoint autentikasi login pengguna dengan proteksi brute force (penguncian akun setelah 5 kali gagal)
+// Method: POST /api/auth/login | Akses: Publik | Input: { username, password } | Output: Token JWT & cookie sesi
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -31,14 +34,14 @@ router.post('/login', async (req, res) => {
 
     const trimmedUsername = String(username).trim();
 
-    // Query user
+    // Mengambil data kredensial dan status penguncian pengguna dari database
     const [rows] = await pool.query(
       'SELECT id, username, password, nama_lengkap, role, failed_attempts, locked_until FROM users WHERE username = ?',
       [trimmedUsername]
     );
 
     if (rows.length === 0) {
-      // Record failed attempt
+      // Mencatat percobaan login gagal jika akun tidak terdaftar
       await logActivity({
         username: trimmedUsername,
         action: 'LOGIN_FAILED',
@@ -55,7 +58,7 @@ router.post('/login', async (req, res) => {
 
     const user = rows[0];
 
-    // Check account lockout (15 minutes)
+    // Memeriksa apakah akun masih dalam masa penguncian 15 menit
     if (user.locked_until && new Date(user.locked_until) > new Date()) {
       const remainingMinutes = Math.max(
         1,
@@ -78,7 +81,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Verify password with bcrypt
+    // Memverifikasi kecocokan kata sandi dengan hash bcrypt
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
@@ -86,7 +89,7 @@ router.post('/login', async (req, res) => {
       let isNowLocked = false;
 
       if (newFailedAttempts >= 5) {
-        // Lock for 15 minutes
+        // Mengunci akun selama 15 menit jika mencapai 5 kali kegagalan berturut-turut
         await pool.query(
           'UPDATE users SET failed_attempts = ?, locked_until = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE id = ?',
           [newFailedAttempts, user.id]
@@ -131,13 +134,13 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    // Password valid: reset failed attempts & locked_until
+    // Mereset penghitung kegagalan jika kata sandi cocok
     await pool.query(
       'UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?',
       [user.id]
     );
 
-    // Generate JWT (2 hours validity)
+    // Pembuatan payload dan penandatanganan token JWT (masa aktif 2 jam)
     const tokenPayload = {
       id: user.id,
       username: user.username,
@@ -147,10 +150,10 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '2h' });
 
-    // Set cookie httpOnly
+    // Menyimpan token ke dalam cookie httpOnly
     res.cookie('auth_token', token, COOKIE_OPTIONS);
 
-    // Log successful login
+    // Mencatat rekam keberhasilan login ke log aktivitas
     await logActivity({
       userId: user.id,
       username: user.username,
@@ -180,9 +183,8 @@ router.post('/login', async (req, res) => {
   }
 });
 
-/**
- * POST /api/auth/logout
- */
+// Endpoint untuk mengeluarkan pengguna dari sistem dan menghapus cookie otentikasi
+// Method: POST /api/auth/logout | Akses: Publik / Sesi aktif | Output: Konfirmasi logout berhasil
 router.post('/logout', async (req, res) => {
   try {
     let token = req.cookies?.auth_token;
@@ -195,7 +197,7 @@ router.post('/logout', async (req, res) => {
         username = decoded.username;
         userId = decoded.id;
       } catch (e) {
-        // Token might be expired, which is fine on logout
+        // Abaikan galat verifikasi token saat logout jika token sudah kedaluwarsa
       }
     }
 
@@ -229,9 +231,8 @@ router.post('/logout', async (req, res) => {
   }
 });
 
-/**
- * GET /api/auth/me
- */
+// Endpoint verifikasi sesi aktif untuk mengambil data identitas dan peran pengguna saat ini
+// Method: GET /api/auth/me | Akses: Terautentikasi (requireAuth) | Output: Profil pengguna
 router.get('/me', requireAuth, async (req, res) => {
   return res.json({
     success: true,
@@ -244,9 +245,8 @@ router.get('/me', requireAuth, async (req, res) => {
   });
 });
 
-/**
- * POST /api/auth/change-password
- */
+// Endpoint pengubahan kata sandi mandiri oleh pengguna yang sedang aktif masuk
+// Method: POST /api/auth/change-password | Akses: Terautentikasi (requireAuth) | Input: { currentPassword, newPassword, confirmPassword }
 router.post('/change-password', requireAuth, async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
@@ -272,7 +272,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
       });
     }
 
-    // Verify current password from database
+    // Memverifikasi kecocokan kata sandi lama dari tabel users
     const [rows] = await pool.query('SELECT password FROM users WHERE id = ?', [req.user.id]);
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
@@ -286,7 +286,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
       });
     }
 
-    // Hash new password
+    // Meng-enkripsi kata sandi baru dengan salt rounds 10
     const hashedNew = await bcrypt.hash(newPassword, 10);
     await pool.query('UPDATE users SET password = ? WHERE id = ?', [hashedNew, req.user.id]);
 

@@ -1,4 +1,7 @@
-// server/setup_db.js
+// File: server/setup_db.js
+// Fungsi: Menjalankan migrasi skema tabel, pembuatan indeks unik pencegah duplikasi, dan penyemaian (seeding) data awal.
+// Hubungan: Dijalankan via CLI (node server/setup_db.js) saat inisialisasi basis data atau pembaruan struktur tabel.
+
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
@@ -18,12 +21,14 @@ const DB_CONFIG = {
   port: Number(process.env.DB_PORT) || 3306
 };
 
+// Menjalankan seluruh tahapan migrasi DDL dan inisialisasi master data ke database MySQL
+// Input: Tidak ada | Output: Promise void (mencetak laporan status ke konsol)
 export async function runMigration() {
   console.log('--- Running Database Migration & Setup ---');
   const conn = await mysql.createConnection(DB_CONFIG);
 
   try {
-    // 1. Table users (pengguna)
+    // 1. Pembuatan tabel users untuk otentikasi administrator dan analis
     await conn.query(`
       CREATE TABLE IF NOT EXISTS users (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -39,7 +44,7 @@ export async function runMigration() {
     `);
     console.log('Checked table: users');
 
-    // 1b. Table data_meta (metadata versi data untuk sinkronisasi)
+    // 1b. Pembuatan tabel data_meta untuk melacak versi data global dan sinkronisasi frontend
     await conn.query(`
       CREATE TABLE IF NOT EXISTS data_meta (
         kunci VARCHAR(50) PRIMARY KEY,
@@ -52,7 +57,7 @@ export async function runMigration() {
     `);
     console.log('Checked table: data_meta');
 
-    // 1c. Table role_izin (Peran & Hak Akses sesuai PRD Pimpinan/Analis)
+    // 1c. Pembuatan tabel role_izin untuk mendefinisikan batas kewenangan RBAC (Administrator vs Pimpinan/Analis)
     await conn.query(`
       CREATE TABLE IF NOT EXISTS role_izin (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -77,7 +82,7 @@ export async function runMigration() {
     `);
     console.log('Checked table & seeded: role_izin');
 
-    // 2. Table activity_logs (log aktivitas)
+    // 2. Pembuatan tabel activity_logs untuk rekam jejak audit administratif
     await conn.query(`
       CREATE TABLE IF NOT EXISTS activity_logs (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -98,7 +103,7 @@ export async function runMigration() {
     `);
     console.log('Checked table: activity_logs');
 
-    // 3. Table master_agama
+    // 3. Pembuatan tabel master_agama
     await conn.query(`
       CREATE TABLE IF NOT EXISTS master_agama (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -108,7 +113,7 @@ export async function runMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
-    // 4. Table master_jenis_rumah_ibadah
+    // 4. Pembuatan tabel master_jenis_rumah_ibadah dengan kunci kombinasi unik agama dan jenis
     await conn.query(`
       CREATE TABLE IF NOT EXISTS master_jenis_rumah_ibadah (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -119,7 +124,7 @@ export async function runMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
-    // 5. Table master_periode
+    // 5. Pembuatan tabel master_periode untuk manajemen status tahun analisis
     await conn.query(`
       CREATE TABLE IF NOT EXISTS master_periode (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -129,7 +134,7 @@ export async function runMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
-    // 6. Table master_sumber_data
+    // 6. Pembuatan tabel master_sumber_data untuk referensi publikasi data
     await conn.query(`
       CREATE TABLE IF NOT EXISTS master_sumber_data (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -141,7 +146,7 @@ export async function runMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
-    // Ensure Unique Indexes on penduduk & rumah_ibadah to reject duplicates
+    // Memastikan indeks unik pencegah data ganda (duplikat) terpasang pada tabel penduduk
     const [pendIdx] = await conn.query('SHOW INDEX FROM penduduk WHERE Key_name = "uq_penduduk"');
     if (pendIdx.length === 0) {
       console.log('Adding UNIQUE constraint uq_penduduk (tahun, kode_wilayah, agama)...');
@@ -151,6 +156,7 @@ export async function runMigration() {
       `);
     }
 
+    // Memastikan indeks unik pencegah data ganda terpasang pada tabel rumah_ibadah
     const [rumahIdx] = await conn.query('SHOW INDEX FROM rumah_ibadah WHERE Key_name = "uq_rumah_ibadah"');
     if (rumahIdx.length === 0) {
       console.log('Adding UNIQUE constraint uq_rumah_ibadah (tahun, kode_wilayah, agama, jenis)...');
@@ -160,7 +166,7 @@ export async function runMigration() {
       `);
     }
 
-    // Seed default admin user if not exists
+    // Penyemaian akun default Administrator jika belum ada pengguna terdaftar
     const [existingUsers] = await conn.query('SELECT * FROM users WHERE username = ?', ['admin']);
     if (existingUsers.length === 0) {
       const defaultPasswordHash = await bcrypt.hash('admin123', 10);
@@ -171,7 +177,7 @@ export async function runMigration() {
       console.log('Seeded default admin user: "admin" / "admin123"');
     }
 
-    // Seed default Pimpinan/Analis user if not exists
+    // Penyemaian akun default Pimpinan / Analis jika belum ada
     const [existingPimpinan] = await conn.query('SELECT * FROM users WHERE username = ?', ['pimpinan']);
     if (existingPimpinan.length === 0) {
       const pimpinanPasswordHash = await bcrypt.hash('pimpinan123', 10);
@@ -182,7 +188,7 @@ export async function runMigration() {
       console.log('Seeded default Pimpinan user: "pimpinan" / "pimpinan123" (role: analis)');
     }
 
-    // Seed master_agama from distinct agama if empty
+    // Penyemaian master data 6 agama resmi dan kategori Lainnya jika tabel masih kosong
     const [[countAgama]] = await conn.query('SELECT COUNT(*) as count FROM master_agama');
     if (countAgama.count === 0) {
       const agamaList = [
@@ -200,7 +206,7 @@ export async function runMigration() {
       console.log('Seeded master_agama');
     }
 
-    // Seed master_jenis_rumah_ibadah from existing rumah_ibadah if empty
+    // Ekstraksi dan penyemaian jenis rumah ibadah unik dari data rumah_ibadah yang ada
     const [[countJenis]] = await conn.query('SELECT COUNT(*) as count FROM master_jenis_rumah_ibadah');
     if (countJenis.count === 0) {
       const [distinctJenis] = await conn.query('SELECT DISTINCT agama, jenis FROM rumah_ibadah ORDER BY agama, jenis');
@@ -213,12 +219,12 @@ export async function runMigration() {
       }
     }
 
-    // Seed master_periode if empty or ensure years 2021-2030 exist
+    // Penyemaian daftar periode tahun default 2021-2030
     const defaultPeriods = [2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030];
     const defaultPeriodRows = defaultPeriods.map(y => [y, 'aktif', `Data statistik tahun ${y}`]);
     await conn.query('INSERT IGNORE INTO master_periode (tahun, status, keterangan) VALUES ?', [defaultPeriodRows]);
 
-    // Seed master_sumber_data if empty
+    // Penyemaian sumber data resmi Kemenag dan Dukcapil
     const [[countSumber]] = await conn.query('SELECT COUNT(*) as count FROM master_sumber_data');
     if (countSumber.count === 0) {
       await conn.query(`
@@ -239,7 +245,7 @@ export async function runMigration() {
   }
 }
 
-// Allow direct CLI execution
+// Menjalankan migrasi secara langsung jika file ini dieksekusi melalui baris perintah Node.js
 if (process.argv[1] && process.argv[1].endsWith('setup_db.js')) {
   runMigration().then(() => process.exit(0)).catch(() => process.exit(1));
 }

@@ -1,10 +1,14 @@
-// server/routes/analyticsRoutes.js
+// File: server/routes/analyticsRoutes.js
+// Fungsi: Menyediakan endpoint analisis lanjutan (visualisasi peta persebaran, tren multi-tahun, dan perbandingan rasio fasilitas).
+// Hubungan: Dipanggil oleh AdminDashboardView.jsx dan adminService.js, dipasang di bawah prefiks /api/admin/analitik/*.
+
 import express from 'express';
 import pool from '../db.js';
 
 const router = express.Router();
 
-// Helper to safely format ratio or return "-" if divider is 0
+// Menghitung rasio matematis secara aman terhadap pembagian dengan nol atau nilai bukan angka (NaN)
+// Input: numerator (pembilang), denominator (penyebut), multiplier (faktor pengali), decimals (desimal) | Output: number atau string '–'
 function calculateRatio(numerator, denominator, multiplier = 1, decimals = 2) {
   const num = Number(numerator || 0);
   const den = Number(denominator || 0);
@@ -15,9 +19,8 @@ function calculateRatio(numerator, denominator, multiplier = 1, decimals = 2) {
   return Number(ratio.toFixed(decimals));
 }
 
-/**
- * Helper to build SQL condition for agama, resolving aliases (e.g. 'Katolik' -> 'Kristen Katolik')
- */
+// Membangun klausul kondisi SQL filter agama dengan penanganan normalisasi alias nama agama (Katolik vs Kristen Katolik)
+// Input: agama (string, nama agama terpilih), prefix (string, alias tabel SQL) | Output: Objek { sql: string, params: any[] }
 export function getAgamaCondition(agama, prefix = 'p') {
   if (!agama || agama === 'Semua') return { sql: '', params: [] };
   const clean = String(agama).trim();
@@ -42,16 +45,14 @@ export function getAgamaCondition(agama, prefix = 'p') {
   };
 }
 
-// ==========================================
-// 1. GET /api/admin/analitik/peta
-// Persebaran per provinsi (metrik: rumah_ibadah, pemeluk, atau rasio)
-// ==========================================
+// Endpoint analitik persebaran spasial per provinsi untuk rendering peta choropleth dan tabel metrik
+// Method: GET /api/admin/analitik/peta | Akses: Terautentikasi (Admin & Analis) | Query: tahun, agama, wilayah, metrik
 router.get('/peta', async (req, res) => {
   try {
     const { tahun = '2025', agama = 'Semua', wilayah = 'Semua', metrik = 'rumah_ibadah' } = req.query;
     const targetYear = parseInt(tahun, 10) || 2025;
 
-    // Base query parameters
+    // Parameter kueri dasar untuk filter tahun
     const pParams = [targetYear];
     const rParams = [targetYear];
 
@@ -77,7 +78,7 @@ router.get('/peta', async (req, res) => {
       rParams.push(wilayah);
     }
 
-    // 1. Query population by province (including and excluding 'Lainnya')
+    // 1. Mengambil agregasi jumlah penduduk per provinsi (termasuk dan tidak termasuk kategori 'Lainnya')
     const [pendudukRows] = await pool.query(`
       SELECT 
         pr.kode_wilayah,
@@ -91,7 +92,7 @@ router.get('/peta', async (req, res) => {
       GROUP BY pr.kode_wilayah, pr.nama, pr.gugus_wilayah
     `, pParams);
 
-    // 2. Query houses of worship by province
+    // 2. Mengambil agregasi jumlah rumah ibadah per provinsi
     const [rumahRows] = await pool.query(`
       SELECT 
         pr.kode_wilayah,
@@ -169,10 +170,8 @@ router.get('/peta', async (req, res) => {
   }
 });
 
-// ==========================================
-// 2. GET /api/admin/analitik/tren
-// Tren pertumbuhan 2021–2025
-// ==========================================
+// Endpoint analitik tren tahunan (Year-over-Year) pemeluk agama dan sarana rumah ibadah
+// Method: GET /api/admin/analitik/tren | Akses: Terautentikasi (Admin & Analis) | Query: provinsi, agama, start_year, end_year
 router.get('/tren', async (req, res) => {
   try {
     const { provinsi = 'Semua', agama = 'Semua', start_year = '2021', end_year = '2025' } = req.query;
@@ -202,6 +201,7 @@ router.get('/tren', async (req, res) => {
       rParams.push(...rAgamaCond.params);
     }
 
+    // Mengambil deret pertumbuhan jumlah penduduk per tahun dalam rentang analisis
     const [pendudukTrend] = await pool.query(`
       SELECT 
         p.tahun,
@@ -214,6 +214,7 @@ router.get('/tren', async (req, res) => {
       ORDER BY p.tahun ASC
     `, pParams);
 
+    // Mengambil deret pertumbuhan fasilitas rumah ibadah per tahun
     const [rumahTrend] = await pool.query(`
       SELECT 
         r.tahun,
@@ -270,10 +271,8 @@ router.get('/tren', async (req, res) => {
   }
 });
 
-// ==========================================
-// 3. GET /api/admin/analitik/rasio
-// Analisis rasio fasilitas dan pemeluk
-// ==========================================
+// Endpoint perbandingan rasio kecukupan fasilitas rumah ibadah dan pemeluk antar provinsi
+// Method: GET /api/admin/analitik/rasio | Akses: Terautentikasi (Admin & Analis) | Query: tahun, agama, wilayah
 router.get('/rasio', async (req, res) => {
   try {
     const { tahun = '2025', agama = 'Semua', wilayah = 'Semua' } = req.query;
@@ -303,6 +302,7 @@ router.get('/rasio', async (req, res) => {
       rParams.push(wilayah);
     }
 
+    // Mengambil data pemeluk per provinsi dengan pengecualian kategori Lainnya pada perhitungan rasio
     const [pRows] = await pool.query(`
       SELECT 
         pr.kode_wilayah,
@@ -316,6 +316,7 @@ router.get('/rasio', async (req, res) => {
       GROUP BY pr.kode_wilayah, pr.nama, pr.gugus_wilayah
     `, pParams);
 
+    // Mengambil data total rumah ibadah per provinsi
     const [rRows] = await pool.query(`
       SELECT 
         pr.kode_wilayah,
@@ -378,4 +379,3 @@ router.get('/rasio', async (req, res) => {
 });
 
 export default router;
-

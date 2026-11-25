@@ -1,10 +1,15 @@
-// server/routes/publicRoutes.js
+// File: server/routes/publicRoutes.js
+// Fungsi: Menyediakan rute API publik untuk membaca data rumah ibadah, penduduk, ringkasan nasional, dan versi data.
+// Hubungan: Digunakan oleh antarmuka website publik (dataService.js) dan penyedia konteks DataContext.jsx.
+
 import express from 'express';
 import pool from '../db.js';
 import { getDataVersion } from '../services/metaService.js';
 
 const router = express.Router();
 
+// Mengatur header HTTP agar peramban tidak menyimpan cache respons data publik
+// Input: res (objek Express Response)
 function setNoCache(res) {
   res.set({
     'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -13,9 +18,8 @@ function setNoCache(res) {
   });
 }
 
-/**
- * Public Handler for data_meta version
- */
+// Handler publik untuk mengambil metadata nomor versi data terkini (data_version)
+// Method: GET /api/public/meta | Akses: Publik | Output: { success, versi, updatedAt }
 export async function getPublicMeta(req, res) {
   try {
     setNoCache(res);
@@ -35,13 +39,13 @@ export async function getPublicMeta(req, res) {
   }
 }
 
-/**
- * Public Handler for rumah-ibadah
- */
+// Handler publik untuk mengambil daftar data rumah ibadah yang digabungkan dengan informasi provinsi
+// Method: GET /api/public/rumah-ibadah | Akses: Publik | Query: tahun, kode_wilayah, agama
 export async function getPublicRumahIbadah(req, res) {
   try {
     setNoCache(res);
     const { tahun, kode_wilayah, agama } = req.query;
+    // Kueri penggabungan tabel rumah_ibadah dengan tabel provinsi
     let query = `
       SELECT 
         r.id AS "id",
@@ -84,13 +88,13 @@ export async function getPublicRumahIbadah(req, res) {
   }
 }
 
-/**
- * Public Handler for penduduk
- */
+// Handler publik untuk mengambil data kependudukan per agama yang digabungkan dengan master provinsi
+// Method: GET /api/public/penduduk | Akses: Publik | Query: tahun, kode_wilayah, agama
 export async function getPublicPenduduk(req, res) {
   try {
     setNoCache(res);
     const { tahun, kode_wilayah, agama } = req.query;
+    // Kueri penggabungan tabel penduduk dengan tabel provinsi
     let query = `
       SELECT 
         p.id AS "id",
@@ -132,12 +136,12 @@ export async function getPublicPenduduk(req, res) {
   }
 }
 
-/**
- * Public summary endpoint
- */
+// Endpoint publik untuk rekapitulasi ringkasan angka nasional (total rumah ibadah, penduduk, provinsi, dan tahun aktif)
+// Method: GET /api/public/summary | Akses: Publik | Output: { totalRumahIbadah, totalPenduduk, totalProvinsi, periodeTahun }
 router.get('/summary', async (req, res) => {
   try {
     setNoCache(res);
+    // Menghitung agregat seluruh data kependudukan dan fasilitas rumah ibadah di basis data
     const [[{ totalRumahIbadah }]] = await pool.query('SELECT COALESCE(SUM(jumlah), 0) AS totalRumahIbadah FROM rumah_ibadah');
     const [[{ totalPenduduk }]] = await pool.query('SELECT COALESCE(SUM(jumlah), 0) AS totalPenduduk FROM penduduk');
     const [[{ totalProvinsi }]] = await pool.query('SELECT COUNT(*) AS totalProvinsi FROM provinsi');
@@ -163,6 +167,7 @@ router.get('/summary', async (req, res) => {
   }
 });
 
+// Pendaftaran rute-rute publik
 router.get('/meta', getPublicMeta);
 router.get('/rumah-ibadah', getPublicRumahIbadah);
 router.get('/penduduk', getPublicPenduduk);
