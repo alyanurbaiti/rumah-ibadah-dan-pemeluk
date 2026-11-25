@@ -1,9 +1,14 @@
-// src/context/DataContext.jsx
+// File: src/context/DataContext.jsx
+// Fungsi: Pengelola konteks React (React Context) untuk sinkronisasi state data global, versi data, dan deteksi status usang (stale).
+// Hubungan: Digunakan oleh seluruh komponen dan halaman frontend melalui hook useData() untuk merespons pembaruan data real-time.
+
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { refreshData, getLatestYear, getDefaultYear, getAvailableYears, getIsDataLoaded } from '../services/dataService';
 
 const DataContext = createContext(null);
 
+// Komponen penyedia konteks data global yang melakukan polling berkala (/api/meta) dan sinkronisasi antar-tab peramban
+// Props: children (ReactNode) | Menyediakan: dataVersion, latestYear, defaultYear, isDataStale, isRefreshing, refreshData, availableYears
 export function DataProvider({ children }) {
   const [dataVersion, setDataVersion] = useState(1);
   const [latestYear, setLatestYear] = useState(() => getLatestYear());
@@ -12,7 +17,7 @@ export function DataProvider({ children }) {
   const currentVersionRef = useRef(null);
   const checkMetaRef = useRef(null);
 
-  // Function to refresh in-memory database and bump state version
+  // Memperbarui database dalam memori dan menaikkan nomor versi state secara aman
   const triggerRefresh = useCallback(async (forcedVersion = null) => {
     setIsRefreshing(true);
     try {
@@ -30,7 +35,7 @@ export function DataProvider({ children }) {
     }
   }, []);
 
-  // Polling /api/meta every 30 seconds + on window focus
+  // Polling metadata versi data (/api/meta) setiap 30 detik serta saat jendela peramban kembali mendapatkan fokus (focus)
   useEffect(() => {
     let isCancelled = false;
 
@@ -53,16 +58,16 @@ export function DataProvider({ children }) {
           return;
         }
 
+        // Jika versi data di server lebih baru dari memori klien, picu penyegaran data
         if (serverVersion !== currentVersionRef.current) {
           currentVersionRef.current = serverVersion;
           await triggerRefresh(serverVersion);
         } else {
-          // Connected and version is up to date
           setIsDataStale(false);
         }
       } catch (err) {
         if (isCancelled) return;
-        // Server unreachable: retain last known data in memory, but mark as stale
+        // Jika server tidak dapat dihubungi, pertahankan data terakhir namun tandai status sebagai usang (stale)
         console.warn('[DataProvider] Polling /api/meta failed, server might be offline:', err.message);
         setIsDataStale(true);
       }
@@ -70,16 +75,16 @@ export function DataProvider({ children }) {
 
     checkMetaRef.current = checkMeta;
 
-    // Initial check
+    // Pengecekan versi saat pertama kali provider dipasang
     checkMeta();
 
-    // Check immediately whenever the browser tab gains focus
+    // Pengecekan otomatis saat tab peramban aktif kembali
     const handleFocus = () => {
       checkMeta();
     };
     window.addEventListener('focus', handleFocus);
 
-    // 30 seconds polling interval as required
+    // Interval polling berkala setiap 30 detik sesuai PRD
     const interval = setInterval(checkMeta, 30000);
 
     return () => {
@@ -89,7 +94,7 @@ export function DataProvider({ children }) {
     };
   }, [triggerRefresh]);
 
-  // Listen to in-tab datarefreshed, cross-tab BroadcastChannel, and storage events
+  // Mendengarkan event kustom datarefreshed, BroadcastChannel antar-tab, dan storage event
   useEffect(() => {
     const handleRefreshed = () => {
       setDataVersion(v => v + 1);
@@ -101,7 +106,7 @@ export function DataProvider({ children }) {
 
     window.addEventListener('datarefreshed', handleRefreshed);
 
-    // Cross-tab BroadcastChannel listener
+    // Saluran komunikasi antar tab (BroadcastChannel) untuk sinkronisasi mutasi data admin seketika
     let syncChannel = null;
     try {
       if ('BroadcastChannel' in window) {
@@ -116,7 +121,7 @@ export function DataProvider({ children }) {
       console.warn('BroadcastChannel error:', e);
     }
 
-    // Cross-tab localStorage storage event listener
+    // Pendengar event penyimpanan lokal untuk fallback sinkronisasi antar-tab
     const handleStorageEvent = (e) => {
       if (e.key === 'kemenag_sync_time') {
         checkMetaRef.current?.();
@@ -133,6 +138,7 @@ export function DataProvider({ children }) {
     };
   }, []);
 
+  // Menghitung daftar tahun yang tersedia secara memoized berdasarkan versi data aktif
   const availableYears = useMemo(() => {
     return getAvailableYears();
   }, [dataVersion]);
@@ -149,7 +155,7 @@ export function DataProvider({ children }) {
 
   return (
     <DataContext.Provider value={value}>
-      {/* Stale data warning banner when server is unreachable */}
+      {/* Spanduk peringatan data usang ketika server backend sedang tidak dapat dihubungi */}
       {isDataStale && (
         <div
           id="stale-data-banner"
@@ -180,10 +186,12 @@ export function DataProvider({ children }) {
   );
 }
 
+// Hook kustom untuk mengakses nilai konteks data global dari komponen manapun di dalam aplikasi
+// Output: Objek state konteks data (dataVersion, latestYear, defaultYear, isDataStale, isRefreshing, refreshData, availableYears)
 export function useData() {
   const context = useContext(DataContext);
   if (!context) {
-    // Graceful fallback if used outside DataProvider
+    // Nilai cadangan jika dipanggil di luar DataProvider
     return {
       dataVersion: 1,
       latestYear: getLatestYear(),

@@ -1,4 +1,7 @@
-// src/App.jsx
+// File: src/App.jsx
+// Fungsi: Komponen root aplikasi yang mengatur pembacaan rute berbasis hash URL, navigasi, dan tata letak publik vs admin.
+// Hubungan: Membungkus aplikasi dengan DataProvider, memuat Navbar, Footer, serta halaman-halaman utama (Home, Dashboard, Detail, Prediksi, Admin).
+
 import { useState, useEffect } from 'react';
 import { initData, getLatestYear } from './services/dataService';
 import { DataProvider, useData } from './context/DataContext';
@@ -10,18 +13,21 @@ import ReligionDetailPage from './pages/ReligionDetailPage';
 import PredictionPage from './pages/PredictionPage';
 import AdminPage from './pages/admin/AdminPage';
 
+// Mengelola pemilihan halaman aktif berdasarkan rute hash URL saat ini (currentRoute) dan merender navigasi publik atau admin
+// Props: currentRoute (string, hash rute aktif), navigate (fungsi pengubah hash rute). Output: Elemen JSX halaman aktif
 function AppContent({ currentRoute, navigate }) {
   const { dataVersion, latestYear, defaultYear } = useData();
 
-  // Route parsing
+  // Parsing rute hash dan parameter query URL
   const [path, queryString] = currentRoute.split('?');
   const queryParams = new URLSearchParams(queryString || '');
 
-  // Admin and Login routes bypass public shell and load AdminPage
+  // Rute panel admin dan login melewati template publik dan merender AdminPage secara mandiri
   if (path === '/admin' || path.startsWith('/admin') || path === '/login') {
     return <AdminPage navigate={navigate} />;
   }
 
+  // Menentukan komponen halaman publik yang sesuai dengan rute hash
   const renderContent = () => {
     if (path === '/' || path === '') {
       return <HomePage navigate={navigate} />;
@@ -54,15 +60,20 @@ function AppContent({ currentRoute, navigate }) {
 
   return (
     <div className="app-container">
+      {/* Navbar navigasi publik atas */}
       <Navbar currentPath={path} navigate={navigate} />
+      {/* Konten utama halaman */}
       <main className="main-content">
         {renderContent()}
       </main>
+      {/* Footer informasi resmi website */}
       <Footer navigate={navigate} />
     </div>
   );
 }
 
+// Komponen utama aplikasi yang menangani inisialisasi pemuatan data awal dari API backend dan penanganan status galat koneksi
+// Output: Tampilan layar loading, pesan galat koneksi API, atau struktur hierarki DataProvider dan AppContent
 function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -71,6 +82,7 @@ function App() {
     return hash || '/';
   });
 
+  // Pemuatan data awal aplikasi dari API Express backend saat pertama kali aplikasi dimuat
   useEffect(() => {
     let isMounted = true;
     async function loadBackendData() {
@@ -98,6 +110,7 @@ function App() {
     };
   }, []);
 
+  // Sinkronisasi rute dengan event perubahan hash pada peramban (hashchange)
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#/, '');
@@ -109,11 +122,13 @@ function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // Fungsi navigasi programmatic untuk mengubah hash rute URL
   const navigate = (path) => {
     window.location.hash = path;
     window.scrollTo(0, 0);
   };
 
+  // Menampilkan layar pemuatan (loading spinner) saat data awal sedang diambil dari API
   if (isLoading) {
     return (
       <div style={{
@@ -143,6 +158,7 @@ function App() {
     );
   }
 
+  // Menampilkan kartu pesan galat jika koneksi ke backend gagal
   if (loadError) {
     return (
       <div style={{

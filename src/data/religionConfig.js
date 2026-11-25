@@ -1,5 +1,8 @@
-// src/data/religionConfig.js
+// File: src/data/religionConfig.js
+// Fungsi: Konfigurasi data master 6 agama resmi di Indonesia (warna tema Kemenag, slug, tipologi bangunan, dan simbol ikon) serta daftar gugus pulau.
+// Hubungan: Digunakan oleh seluruh grafik visualisasi, pemilih agama, tabel provinsi, dan kalkulasi tipologi di dataService.js.
 
+// Konfigurasi 6 agama resmi di Indonesia sesuai standar Kementerian Agama Republik Indonesia
 export const RELIGIONS = [
   {
     id: 'islam',
@@ -119,6 +122,7 @@ export const RELIGIONS = [
   }
 ];
 
+// Daftar 5 gugus pulau utama di Indonesia
 export const WILAYAH_LIST = [
   'Jawa',
   'Sumatera',
@@ -127,6 +131,7 @@ export const WILAYAH_LIST = [
   'Kalimantan & Papua'
 ];
 
+// Peta pemetaan nama provinsi ke masing-masing gugus pulau utama
 export const WILAYAH_MAP = {
   'DKI Jakarta': 'Jawa',
   'Jawa Barat': 'Jawa',
@@ -164,4 +169,5 @@ export const WILAYAH_MAP = {
   'Papua Barat': 'Kalimantan & Papua'
 };
 
+// Periode tahun data historis standar
 export const YEARS = [2021, 2022, 2023, 2024, 2025];

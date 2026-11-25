@@ -1,10 +1,8 @@
-// src/data/provinceGeo.js
+// File: src/data/provinceGeo.js
+// Fungsi: Menyimpan konstanta data geospasial 34 provinsi di Indonesia (kode wilayah, koordinat, posisi proyeksi SVG, dan gugus wilayah).
+// Hubungan: Digunakan oleh IndonesiaMap.jsx untuk merender peta interaktif SVG dan penempatan titik marker provinsi.
 
-// 34 Indonesian Provinces with geographical coordinates and SVG map positions
-// Viewport: 960 x 420
-// Longitude: ~95°E - 141°E -> X projection
-// Latitude: ~6°N - 11°S -> Y projection
-
+// 34 Provinsi Indonesia dengan koordinat geografis dan posisi viewport peta SVG (960 x 420 px)
 export const PROVINCES_GEO = [
   { id: '11', name: 'Aceh', capital: 'Banda Aceh', lon: 95.32, lat: 5.55, x: 62, y: 78, wilayah: 'Sumatera' },
   { id: '12', name: 'Sumatera Utara', capital: 'Medan', lon: 98.67, lat: 3.59, x: 128, y: 122, wilayah: 'Sumatera' },

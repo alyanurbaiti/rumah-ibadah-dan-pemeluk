@@ -1,12 +1,14 @@
-// src/utils/dashboardHelper.js
+// File: src/utils/dashboardHelper.js
+// Fungsi: Utilitas pemrosesan data rumah ibadah dan kependudukan menjadi ringkasan agregat per provinsi.
+// Hubungan: Digunakan oleh komponen ringkasan kartu dan grafik pada halaman antarmuka publik maupun admin.
+
 import { getMasterData } from '../services/dataService';
 
-/**
- * Process rumah ibadah and population data into provincial summary
- */
+// Mengelompokkan dan menjumlahkan fasilitas rumah ibadah per provinsi untuk satu tahun target tertentu
+// Input: dataList (array data opsional), targetYear (number opsional) | Output: Array objek ringkasan provinsi
 export const processRumahIbadahData = (dataList = null, targetYear = null) => {
   const activeData = dataList || getMasterData() || [];
-  // If dataList is already unifiedReligionData format:
+  // Jika dataList sudah dalam format unifiedReligionData yang memiliki properti 'pemeluk':
   if (Array.isArray(activeData) && activeData.length > 0 && 'pemeluk' in activeData[0]) {
     const availableYears = Array.from(new Set(activeData.map(d => Number(d.tahun)))).filter(Boolean);
     const yearToUse = targetYear ? Number(targetYear) : (availableYears.length > 0 ? Math.max(...availableYears) : 2025);
@@ -38,7 +40,7 @@ export const processRumahIbadahData = (dataList = null, targetYear = null) => {
     return Object.values(provMap);
   }
 
-  // Fallback for legacy format
+  // Fallback cadangan untuk data format mentah lama
   return (dataList || []).map((item) => {
     const totalIslam =
       (item.masjid_nasional || 0) +

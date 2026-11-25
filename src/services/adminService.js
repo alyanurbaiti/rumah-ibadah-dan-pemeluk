@@ -1,11 +1,16 @@
-// src/services/adminService.js
+// File: src/services/adminService.js
+// Fungsi: Layanan klien API untuk seluruh interaksi backend panel admin (autentikasi, CRUD data, impor CSV, master data, users, logs, laporan).
+// Hubungan: Dipanggil oleh halaman dan komponen admin di src/pages/admin/* untuk melakukan permintaan HTTP terproteksi dengan kredensial cookie.
+
 import { refreshData } from './dataService';
 
 const BASE_URL = '/api';
 
+// Fungsi pembantu untuk mengeksekusi fetch HTTP dengan kredensial cookie otomatis dan penanganan galat terstandarisasi
+// Input: endpoint (string, URL parsial), options (RequestInit opsional) | Output: Promise objek data respons JSON
 async function fetchJson(endpoint, options = {}) {
   const defaultOptions = {
-    credentials: 'include', // Important for httpOnly cookies!
+    credentials: 'include', // Mengikutsertakan cookie httpOnly saat pemanggilan endpoint admin
     headers: {
       'Content-Type': 'application/json',
       ...options.headers
@@ -30,8 +35,9 @@ async function fetchJson(endpoint, options = {}) {
   return data;
 }
 
+// Objek layanan tunggal (singleton service) yang membungkus seluruh endpoint API administratif
 export const adminService = {
-  // Auth
+  // Autentikasi Pengguna: Login, Logout, Cek Sesi, dan Ganti Kata Sandi
   async login(username, password) {
     return fetchJson('/auth/login', {
       method: 'POST',
@@ -54,13 +60,13 @@ export const adminService = {
     });
   },
 
-  // Dashboard Stats
+  // Statistik Agregat Dashboard Admin
   async getDashboardStats(tahun) {
     const query = tahun ? `?tahun=${tahun}` : '';
     return fetchJson(`/admin/dashboard-stats${query}`);
   },
 
-  // Penduduk CRUD
+  // Operasi CRUD Data Kependudukan
   async getPenduduk(params = {}) {
     const query = new URLSearchParams(params).toString();
     return fetchJson(`/admin/penduduk?${query}`);
@@ -90,7 +96,7 @@ export const adminService = {
     return res;
   },
 
-  // Rumah Ibadah CRUD
+  // Operasi CRUD Data Rumah Ibadah
   async getRumahIbadah(params = {}) {
     const query = new URLSearchParams(params).toString();
     return fetchJson(`/admin/rumah-ibadah?${query}`);
@@ -120,7 +126,7 @@ export const adminService = {
     return res;
   },
 
-  // Import CSV
+  // Alur Impor Berkas CSV (Pratinjau dan Komit Batch)
   async previewCsv(file, targetType) {
     const formData = new FormData();
     formData.append('file', file);
@@ -148,7 +154,7 @@ export const adminService = {
     return res;
   },
 
-  // Master Data
+  // Manajemen Master Data (Provinsi, Agama, Jenis Rumah Ibadah, Periode, Sumber Data)
   async getMaster(type, params = {}) {
     const query = new URLSearchParams(params).toString();
     return fetchJson(`/admin/master/${type}?${query}`);
@@ -178,7 +184,7 @@ export const adminService = {
     return res;
   },
 
-  // Users
+  // Manajemen Akun Pengguna Panel Admin (Administrator dan Analis)
   async getUsers() {
     return fetchJson('/admin/users');
   },
@@ -212,13 +218,13 @@ export const adminService = {
     return fetchJson(`/admin/users/${id}`, { method: 'DELETE' });
   },
 
-  // Logs
+  // Manajemen Riwayat Audit Log Aktivitas
   async getLogs(params = {}) {
     const query = new URLSearchParams(params).toString();
     return fetchJson(`/admin/logs?${query}`);
   },
 
-  // Reports
+  // Ekstraksi Rekapitulasi Laporan
   async getProvinceReport(tahun) {
     return fetchJson(`/admin/reports/summary-by-province?tahun=${tahun || ''}`);
   },
@@ -227,7 +233,7 @@ export const adminService = {
     return fetchJson(`/admin/reports/summary-by-religion?tahun=${tahun || ''}`);
   },
 
-  // Analytics (Modul Pimpinan/Analis)
+  // Analitik Lanjutan Khusus Peran Pimpinan / Analis
   async getAnalyticsMap(params = {}) {
     const query = new URLSearchParams(params).toString();
     return fetchJson(`/admin/analitik/peta?${query}`);

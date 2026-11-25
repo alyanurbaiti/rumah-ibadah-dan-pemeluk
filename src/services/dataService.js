@@ -1,4 +1,7 @@
-// src/services/dataService.js
+// File: src/services/dataService.js
+// Fungsi: Mengolah data mentah dari API backend menjadi angka siap tampil (total per agama, provinsi, tahun, rasio, tren, proyeksi regresi linear).
+// Hubungan: Digunakan oleh DashboardPage.jsx, ReligionDetailPage.jsx, PredictionPage.jsx, dan DataContext.jsx.
+
 import fallbackMasterData from '../data/unifiedReligionData.json';
 import { RELIGIONS, WILAYAH_LIST, WILAYAH_MAP, YEARS } from '../data/religionConfig';
 import fallbackPendudukData from '../data/penduduk.json';
@@ -42,9 +45,8 @@ export const normalizeReligionSlug = (ag) => {
   return '';
 };
 
-/**
- * Synthesize raw API rows into unifiedReligionData format
- */
+// Menggabungkan dan mensintesis baris data mentah rumah ibadah dan penduduk dari API ke dalam format data terpadu (unifiedReligionData)
+// Input: rumahList (array data rumah ibadah), pendudukList (array data penduduk) | Output: Array objek teragregasi per tahun, provinsi, dan agama
 export function buildUnifiedData(rumahList, pendudukList) {
   const pMap = new Map();
   const provWilayahMap = new Map();
@@ -134,9 +136,8 @@ export function buildUnifiedData(rumahList, pendudukList) {
   return result;
 }
 
-/**
- * Asynchronously fetch data from API and populate in-memory state
- */
+// Mengambil data terbaru secara asinkron dari endpoint API backend dan memperbarui state cache dalam memori
+// Output: Promise<{ masterData, pendudukData, rumahIbadahData }>
 export const refreshData = async () => {
   try {
     const timestamp = Date.now();
@@ -171,9 +172,8 @@ export const refreshData = async () => {
   }
 };
 
-/**
- * Explicit helper to broadcast data mutation across tabs (Admin only)
- */
+// Menyiarkan notifikasi mutasi data antar-tab peramban melalui BroadcastChannel dan event localStorage
+// Input: version (number|null, versi data baru yang dipicu oleh mutasi admin)
 export const notifyDataMutation = (version = null) => {
   if (typeof window === 'undefined') return;
   try {
@@ -188,6 +188,8 @@ export const notifyDataMutation = (version = null) => {
   }
 };
 
+// Menginisialisasi pemuatan data awal aplikasi saat pertama kali dibuka serta memverifikasi kalkulasi proyeksi
+// Output: Promise<{ masterData, pendudukData, rumahIbadahData }>
 export const initData = async () => {
   try {
     const result = await refreshData();
@@ -207,19 +209,15 @@ export const initData = async () => {
 };
 
 
-/**
- * Format a number using Indonesian locale dot as thousand separator
- * e.g. 250676496 -> "250.676.496"
- */
+// Memformat angka menjadi format string numerik Indonesia dengan titik sebagai pemisah ribuan (contoh: 250676496 -> "250.676.496")
+// Input: val (number) | Output: string angka terformat
 export const formatNumber = (val) => {
   if (val === null || val === undefined || isNaN(val)) return '0';
   return Math.round(val).toLocaleString('id-ID');
 };
 
-/**
- * Format compact number with suffix (Juta / Ribu)
- * e.g. 250676496 -> "250,7 Juta", 78306 -> "78,3 Ribu"
- */
+// Memformat angka besar menjadi format ringkas bersufiks (contoh: 250676496 -> "250,7 Juta", 78306 -> "78,3 Ribu")
+// Input: val (number) | Output: string singkatan angka
 export const formatCompact = (val) => {
   if (val === null || val === undefined || isNaN(val)) return '0';
   const num = Number(val);
@@ -235,10 +233,8 @@ export const formatCompact = (val) => {
   return formatNumber(num);
 };
 
-/**
- * Format growth percentage
- * e.g. 1.82 -> "+1,82%", -0.45 -> "-0,45%"
- */
+// Memformat persentase pertumbuhan dengan tanda positif/negatif dan koma desimal Indonesia (contoh: 1.82 -> "+1,82%")
+// Input: val (number), withSign (boolean opsional) | Output: string persentase
 export const formatPercent = (val, withSign = true) => {
   if (val === null || val === undefined || isNaN(val)) return '0,0%';
   const num = Number(val);
@@ -246,9 +242,8 @@ export const formatPercent = (val, withSign = true) => {
   return `${sign}${num.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
 };
 
-/**
- * Get all available years dynamically from loaded data (sorted descending)
- */
+// Mengambil seluruh daftar tahun yang tersedia secara dinamis dari data yang dimuat (diurutkan menurun dari terbaru)
+// Output: Array angka tahun (contoh: [2026, 2025, 2024, 2023, 2022, 2021])
 export const getAvailableYears = () => {
   const yearsSet = new Set();
   (masterData || []).forEach((d) => {
@@ -261,26 +256,22 @@ export const getAvailableYears = () => {
   return Array.from(yearsSet).sort((a, b) => b - a);
 };
 
-/**
- * Get latest year from data dynamically (e.g. 2026 or 2025)
- */
+// Mengambil tahun rekaman paling mutakhir dari data secara dinamis
+// Output: number tahun terbaru (contoh: 2026 atau 2025)
 export const getLatestYear = () => {
   const years = getAvailableYears();
   return years[0] || 2025;
 };
 
-/**
- * Get all available provinces sorted alphabetically
- */
+// Mengambil seluruh daftar nama provinsi yang tercatat dalam data secara alfabetis
+// Output: Array string nama provinsi
 export const getProvincesList = () => {
   const provSet = new Set((masterData || []).map((d) => d.provinsi));
   return Array.from(provSet).filter(Boolean).sort();
 };
 
-/**
- * Get national summary for a specific year
- * Sums all available provinces and 6 religions
- */
+// Menghitung rekapitulasi ringkasan angka nasional untuk tahun tertentu (total pemeluk, rumah ibadah, breakdown 6 agama, dan pertumbuhan YoY)
+// Input: year (number opsional, default: tahun terbaru) | Output: Objek ringkasan nasional
 export const getNationalSummary = (year = null) => {
   const targetYear = year !== null && year !== undefined ? Number(year) : getLatestYear();
   const currentRecords = masterData.filter((d) => d.tahun === targetYear);
@@ -360,9 +351,8 @@ export const getNationalSummary = (year = null) => {
   };
 };
 
-/**
- * Get distinct province count for a given year (evaluating both masterData and pendudukData)
- */
+// Menghitung jumlah provinsi unik yang telah terdata pada suatu tahun (mengevaluasi data rumah ibadah dan penduduk)
+// Input: year (number) | Output: number (jumlah provinsi, maksimal 34)
 export const getYearProvinceCount = (year) => {
   const y = Number(year);
   const provSet = new Set();
@@ -375,33 +365,28 @@ export const getYearProvinceCount = (year) => {
   return provSet.size;
 };
 
-/**
- * A year is considered partial if its distinct province count is less than 34
- */
+// Menentukan apakah suatu tahun berstatus data parsial (belum lengkap 34 provinsi)
+// Input: year (number) | Output: boolean (true jika jumlah provinsi < 34)
 export const isYearPartial = (year) => {
   return getYearProvinceCount(year) < 34;
 };
 
-/**
- * Get the latest complete year (34 provinces), e.g. 2025.
- * When a subsequent year (e.g. 2026) has all 34 provinces imported, it will automatically become the latest complete year.
- */
+// Mengambil tahun lengkap terakhir yang mencakup seluruh 34 provinsi (misal: 2025; otomatis beralih ke 2026 jika sudah lengkap)
+// Output: number tahun lengkap terakhir
 export const getLatestCompleteYear = () => {
   const years = getAvailableYears(); // sorted descending
   const completeYear = years.find((y) => !isYearPartial(y));
   return completeYear || 2025;
 };
 
-/**
- * Get default display year (latest year with complete data, e.g. 2025)
- */
+// Mengambil tahun tampilan default untuk antarmuka publik (mengutamakan tahun data lengkap terakhir)
+// Output: number tahun default
 export const getDefaultYear = () => {
   return getLatestCompleteYear();
 };
 
-/**
- * Get detailed summary for a specific religion, year, and optional province
- */
+// Mengambil ringkasan detail fasilitas dan pemeluk untuk agama tertentu, tahun tertentu, dan filter provinsi opsional
+// Input: agamaId (string), year (number opsional), provinsi (string opsional) | Output: Objek statistik agama lengkap
 export const getReligionSummary = (agamaId, year = null, provinsi = 'Semua') => {
   const targetYear = year !== null && year !== undefined ? Number(year) : getLatestYear();
   const filterFn = (d, yr) => {
@@ -489,9 +474,8 @@ export const getReligionSummary = (agamaId, year = null, provinsi = 'Semua') => 
   };
 };
 
-/**
- * Get yearly trend for specific religion or national (dynamically covering all recorded years)
- */
+// Mengambil deret tren tahunan untuk satu agama tertentu atau agregat nasional di seluruh tahun yang tersedia
+// Input: agamaId (string, default: 'all'), provinsi (string, default: 'Semua') | Output: Array tren tahunan ({ tahun, pemeluk, rumahIbadah, ... })
 export const getYearlyTrend = (agamaId = 'all', provinsi = 'Semua') => {
   const isWilayahGroup = WILAYAH_LIST.includes(provinsi);
   const matchLocation = (d) => {
@@ -584,9 +568,8 @@ export const getYearlyTrend = (agamaId = 'all', provinsi = 'Semua') => {
   });
 };
 
-/**
- * Get multi-religion yearly trends for line comparison charts
- */
+// Mengambil deret komparasi multi-agama lintas tahun untuk keperluan grafik garis perbandingan
+// Input: provinsi (string, default: 'Semua') | Output: Array data komparasi per tahun
 export const getMultiReligionTrends = (provinsi = 'Semua') => {
   const trendYears = getAvailableYears().sort((a, b) => a - b);
   return trendYears.map((yr) => {
@@ -604,9 +587,8 @@ export const getMultiReligionTrends = (provinsi = 'Semua') => {
   });
 };
 
-/**
- * Regional concentration (5 groups: Jawa, Sumatera, Sulawesi & Maluku, Bali, NTB & NTT, Kalimantan & Papua)
- */
+// Menghitung konsentrasi persebaran fasilitas dan pemeluk ke dalam 5 gugus pulau utama Nusantara
+// Input: agamaId (string, default: 'all'), year (number opsional) | Output: Objek agregat per wilayah
 export const getRegionalBreakdown = (agamaId = 'all', year = null) => {
   const targetYear = year !== null && year !== undefined ? Number(year) : getLatestYear();
   const records = masterData.filter(
@@ -641,9 +623,8 @@ export const getRegionalBreakdown = (agamaId = 'all', year = null) => {
   };
 };
 
-/**
- * Get provinces table ranking
- */
+// Menghasilkan daftar peringkat provinsi untuk tabel data dengan dukungan pencarian, filter gugus wilayah, dan pengurutan kolom
+// Input: year, search, filterWilayah, sortByAgama, metric | Output: Array data provinsi terurut
 export const getProvincesRanking = (
   year = null,
   search = '',
@@ -743,9 +724,8 @@ export const getProvincesRanking = (
   });
 };
 
-/**
- * Get dynamic religion pie distribution for houses of worship
- */
+// Menghasilkan data distribusi diagram lingkaran (pie) rumah ibadah untuk keenam agama resmi
+// Input: year (number opsional) | Output: Array objek segmen diagram ({ id, label, value, color })
 export const getReligionPieDistribution = (year = null) => {
   const targetYear = year !== null && year !== undefined ? Number(year) : getLatestYear();
   const summary = getNationalSummary(targetYear);
@@ -760,9 +740,8 @@ export const getReligionPieDistribution = (year = null) => {
   });
 };
 
-/**
- * Export table data to CSV file with UTF-8 BOM
- */
+// Mengekspor data tabel menjadi berkas CSV ber-BOM UTF-8 agar kompatibel dengan Microsoft Excel
+// Input: filename (string), headers (array), rows (array) | Output: Mengunduh berkas secara otomatis di peramban
 export const exportToCsv = (filename, headers, rows) => {
   const csvContent =
     '\uFEFF' +
@@ -791,12 +770,8 @@ export const exportToCsv = (filename, headers, rows) => {
   document.body.removeChild(link);
 };
 
-/**
- * Simple Linear Regression (Least Squares) forecasting
- * @param {Array<{tahun: number, nilai: number}>} series - Array of historical points [{tahun, nilai}]
- * @param {number|number[]} tahunTarget - Target year(s) to predict (e.g. [2026, 2027, 2028])
- * @returns {Array<{tahun: number, nilai: number, isPrediction: true}>}
- */
+// Menghitung proyeksi nilai masa depan menggunakan metode regresi linier sederhana (Ordinary Least Squares: y = m*x + c)
+// Input: series (array titik data historis [{ tahun, nilai }]), tahunTarget (array tahun proyeksi) | Output: Array titik hasil prediksi
 export const forecastLinear = (series, tahunTarget = [2026, 2027, 2028]) => {
   if (!series || !Array.isArray(series) || series.length === 0) return [];
   const targets = Array.isArray(tahunTarget) ? tahunTarget : [tahunTarget];
@@ -851,13 +826,8 @@ export const forecastLinear = (series, tahunTarget = [2026, 2027, 2028]) => {
   });
 };
 
-/**
- * Generate historical series + linear regression projections
- * Supports:
- * - Nasional (wilayah = 'Semua') or per-agama or per-provinsi or per-gugus wilayah
- * - Metric: 'pemeluk' or 'rumahIbadah'
- * Uses existing getYearlyTrend aggregation.
- */
+// Menghasilkan rangkaian gabungan data historis dan proyeksi masa depan lengkap dengan rata-rata kenaikan nominal dan persentase tahunan
+// Input: agamaIdOrOptions, wilayahArg, metricArg, targetYearsArg | Output: Objek deret lengkap historis dan prediksi
 export const getForecastSeries = (
   agamaIdOrOptions = 'all',
   wilayahArg = 'Semua',
@@ -971,9 +941,8 @@ export const getForecastSeries = (
   };
 };
 
-/**
- * Verifikasi dan cetak hasil proyeksi nasional Islam (pemeluk) 2026-2028 ke konsol
- */
+// Memverifikasi dan mencetak hasil pengujian proyeksi pemeluk Islam nasional periode 2026-2028 ke konsol pengembang
+// Output: Objek hasil proyeksi
 export const verifyIslamForecast = () => {
   const result = getForecastSeries('islam', 'Semua', 'pemeluk', [2026, 2027, 2028]);
   console.group('🔍 [TAHAP 1 VERIFIKASI] Proyeksi Nasional Islam (Pemeluk) 2026-2028');
