@@ -66,20 +66,22 @@ const TrendCharts = ({
 
   const primaryColor = religionColor || (activeReligion ? activeReligion.color : '#059669');
 
+  const isNational = !wilayah || wilayah === 'Semua';
+
   const chart1Title = isAll
-    ? `Pertumbuhan Penduduk Indonesia ${minYear}–${maxYear}`
+    ? (isNational ? `Pertumbuhan Penduduk Indonesia ${minYear}–${maxYear}` : `Pertumbuhan Penduduk ${wilayah} ${minYear}–${maxYear}`)
     : `Tren Penduduk Pemeluk ${activeReligion.name} ${minYear}–${maxYear}`;
 
   const chart1Sublabel = isAll
-    ? 'Jumlah Penduduk Nasional (Jiwa)'
+    ? (isNational ? 'Jumlah Penduduk Nasional (Jiwa)' : `Jumlah Penduduk ${wilayah} (Jiwa)`)
     : `Jumlah Pemeluk ${activeReligion.name} (${wilayah})`;
 
   const chart2Title = isAll
-    ? `Pertumbuhan Fasilitas Rumah Ibadah ${minYear}–${maxYear}`
+    ? (isNational ? `Pertumbuhan Fasilitas Rumah Ibadah ${minYear}–${maxYear}` : `Pertumbuhan Fasilitas Rumah Ibadah ${wilayah} ${minYear}–${maxYear}`)
     : `Tren Fasilitas ${activeReligion.rumahIbadahName} ${minYear}–${maxYear}`;
 
   const chart2Sublabel = isAll
-    ? 'Jumlah Fasilitas Rumah Ibadah Resmi'
+    ? (isNational ? 'Jumlah Fasilitas Rumah Ibadah Resmi' : `Jumlah Fasilitas Rumah Ibadah (${wilayah})`)
     : `Jumlah Fasilitas ${activeReligion.rumahIbadahName} (${wilayah})`;
 
   return (

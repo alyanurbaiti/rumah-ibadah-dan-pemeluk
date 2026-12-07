@@ -57,15 +57,37 @@ const BarChart = ({ year = null, provinsi = 'Semua' }) => {
     });
   }, [activeYear, provinsi, dataVersion]);
 
-  const maxVal = 260000000;
-  const yTicks = [
-    { label: '260M', val: 260000000 },
-    { label: '200M', val: 200000000 },
-    { label: '150M', val: 150000000 },
-    { label: '100M', val: 100000000 },
-    { label: '50M', val: 50000000 },
-    { label: '0M', val: 0 }
-  ];
+  const isNational = !provinsi || provinsi === 'Semua' || provinsi === '*';
+  const maxVal = useMemo(() => {
+    if (isNational) return 260000000;
+    const highest = Math.max(...religionBars.map((b) => b.value), 0);
+    if (highest <= 0) return 1000000;
+    const mag = Math.pow(10, Math.floor(Math.log10(highest)));
+    return Math.ceil((highest * 1.15) / mag) * mag;
+  }, [isNational, religionBars]);
+
+  const yTicks = useMemo(() => {
+    if (isNational) {
+      return [
+        { label: '260M', val: 260000000 },
+        { label: '200M', val: 200000000 },
+        { label: '150M', val: 150000000 },
+        { label: '100M', val: 100000000 },
+        { label: '50M', val: 50000000 },
+        { label: '0M', val: 0 }
+      ];
+    }
+    const steps = 5;
+    const ticks = [];
+    for (let i = steps; i >= 0; i--) {
+      const val = (maxVal * i) / steps;
+      const label = val >= 1_000_000
+        ? `${Number((val / 1_000_000).toFixed(1))}M`
+        : (val >= 1_000 ? `${Math.round(val / 1_000)}K` : `${Math.round(val)}`);
+      ticks.push({ label, val });
+    }
+    return ticks;
+  }, [isNational, maxVal]);
 
   const chartHeight = 220;
 
@@ -78,7 +100,7 @@ const BarChart = ({ year = null, provinsi = 'Semua' }) => {
               Jumlah Penduduk Berdasarkan Agama
             </h4>
             <p style={{ fontSize: '0.78rem', color: 'var(--text-subtle)', marginTop: '2px' }}>
-              Perbandingan jumlah penduduk menurut agama yang dianut ({activeYear})
+              Perbandingan jumlah penduduk menurut agama yang dianut ({isNational ? activeYear : `${provinsi}, ${activeYear}`})
             </p>
           </div>
           <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>Agama</span>

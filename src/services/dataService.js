@@ -270,18 +270,28 @@ export const getProvincesList = () => {
   return Array.from(provSet).filter(Boolean).sort();
 };
 
-// Menghitung rekapitulasi ringkasan angka nasional untuk tahun tertentu (total pemeluk, rumah ibadah, breakdown 6 agama, dan pertumbuhan YoY)
-// Input: year (number opsional, default: tahun terbaru) | Output: Objek ringkasan nasional
-export const getNationalSummary = (year = null) => {
+// Menghitung rekapitulasi ringkasan angka nasional atau provinsi terpilih untuk tahun tertentu (total pemeluk, rumah ibadah, breakdown 6 agama, dan pertumbuhan YoY)
+// Input: year (number opsional, default: tahun terbaru), provinsi (string opsional, default: 'Semua') | Output: Objek ringkasan agregat
+export const getNationalSummary = (year = null, provinsi = 'Semua') => {
   const targetYear = year !== null && year !== undefined ? Number(year) : getLatestYear();
-  const currentRecords = masterData.filter((d) => d.tahun === targetYear);
-  const prevYearRecords = masterData.filter((d) => d.tahun === targetYear - 1);
-  const baseRecords2021 = masterData.filter((d) => d.tahun === 2021);
+  const isAllLocation = !provinsi || provinsi === 'Semua' || provinsi === 'Semua Provinsi' || provinsi === 'Semua Provinsi (Nasional)';
+  const isWilayahGroup = !isAllLocation && WILAYAH_LIST.includes(provinsi);
+  const matchLocation = (d) => {
+    if (isAllLocation) return true;
+    if (isWilayahGroup) {
+      return d.wilayah === provinsi || WILAYAH_MAP[d.provinsi] === provinsi;
+    }
+    return d.provinsi === provinsi || (d.kodeWilayah && String(d.kodeWilayah) === String(provinsi)) || (d.kode_wilayah && String(d.kode_wilayah) === String(provinsi));
+  };
 
-  // Total population for national includes all religions (including Lainnya) from pendudukData
-  const currentPenduduk = pendudukData.filter((d) => d.tahun === targetYear);
-  const prevPenduduk = pendudukData.filter((d) => d.tahun === targetYear - 1);
-  const basePenduduk2021 = pendudukData.filter((d) => d.tahun === 2021);
+  const currentRecords = masterData.filter((d) => d.tahun === targetYear && matchLocation(d));
+  const prevYearRecords = masterData.filter((d) => d.tahun === targetYear - 1 && matchLocation(d));
+  const baseRecords2021 = masterData.filter((d) => d.tahun === 2021 && matchLocation(d));
+
+  // Total population for national/province includes all religions (including Lainnya) from pendudukData
+  const currentPenduduk = pendudukData.filter((d) => d.tahun === targetYear && matchLocation(d));
+  const prevPenduduk = pendudukData.filter((d) => d.tahun === targetYear - 1 && matchLocation(d));
+  const basePenduduk2021 = pendudukData.filter((d) => d.tahun === 2021 && matchLocation(d));
 
   const totalPemeluk = Math.max(
     currentPenduduk.reduce((acc, curr) => acc + Number(curr.jumlah_penduduk !== undefined ? curr.jumlah_penduduk : (curr.jumlah || 0)), 0),
@@ -389,11 +399,20 @@ export const getDefaultYear = () => {
 // Input: agamaId (string), year (number opsional), provinsi (string opsional) | Output: Objek statistik agama lengkap
 export const getReligionSummary = (agamaId, year = null, provinsi = 'Semua') => {
   const targetYear = year !== null && year !== undefined ? Number(year) : getLatestYear();
+  const isAllLocation = !provinsi || provinsi === 'Semua' || provinsi === 'Semua Provinsi' || provinsi === 'Semua Provinsi (Nasional)';
+  const isWilayahGroup = !isAllLocation && WILAYAH_LIST.includes(provinsi);
+  const matchLocation = (d) => {
+    if (isAllLocation) return true;
+    if (isWilayahGroup) {
+      return d.wilayah === provinsi || WILAYAH_MAP[d.provinsi] === provinsi;
+    }
+    return d.provinsi === provinsi || (d.kodeWilayah && String(d.kodeWilayah) === String(provinsi)) || (d.kode_wilayah && String(d.kode_wilayah) === String(provinsi));
+  };
+
   const filterFn = (d, yr) => {
     const matchYear = d.tahun === yr;
     const matchAgama = d.agama === agamaId;
-    const matchProv = provinsi === 'Semua' ? true : d.provinsi === provinsi;
-    return matchYear && matchAgama && matchProv;
+    return matchYear && matchAgama && matchLocation(d);
   };
 
   const currentRecords = masterData.filter((d) => filterFn(d, targetYear));
@@ -416,7 +435,7 @@ export const getReligionSummary = (agamaId, year = null, provinsi = 'Semua') => 
     const currentMatches = pendudukData.filter((d) => {
       return d.tahun === targetYear &&
         normalizeReligionSlug(d.agama) === agamaId &&
-        (provinsi === 'Semua' ? true : d.provinsi === provinsi);
+        matchLocation(d);
     });
     pemeluk = currentMatches.reduce((acc, d) => acc + Number(d.jumlah_penduduk !== undefined ? d.jumlah_penduduk : (d.jumlah || 0)), 0);
   }
@@ -433,7 +452,7 @@ export const getReligionSummary = (agamaId, year = null, provinsi = 'Semua') => 
     const prevMatches = pendudukData.filter((d) => {
       return d.tahun === (targetYear - 1) &&
         normalizeReligionSlug(d.agama) === agamaId &&
-        (provinsi === 'Semua' ? true : d.provinsi === provinsi);
+        matchLocation(d);
     });
     prevPemeluk = prevMatches.reduce((acc, d) => acc + Number(d.jumlah_penduduk !== undefined ? d.jumlah_penduduk : (d.jumlah || 0)), 0);
   }
@@ -448,7 +467,7 @@ export const getReligionSummary = (agamaId, year = null, provinsi = 'Semua') => 
     const baseMatches = pendudukData.filter((d) => {
       return d.tahun === 2021 &&
         normalizeReligionSlug(d.agama) === agamaId &&
-        (provinsi === 'Semua' ? true : d.provinsi === provinsi);
+        matchLocation(d);
     });
     basePemeluk2021 = baseMatches.reduce((acc, d) => acc + Number(d.jumlah_penduduk !== undefined ? d.jumlah_penduduk : (d.jumlah || 0)), 0);
   }

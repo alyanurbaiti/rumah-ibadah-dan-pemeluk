@@ -252,6 +252,7 @@ const ReligionDetailPage = ({
         <IndonesiaMap
           year={selectedYear}
           selectedAgama={activeReligion.id}
+          selectedProvince={selectedProvinsi}
           onSelectProvince={(pName) => handleSelectWilayah(pName)}
         />
 

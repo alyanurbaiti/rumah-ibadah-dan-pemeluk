@@ -39,7 +39,7 @@ const SummaryCards = ({
 
   const stats = useMemo(() => {
     if (isAll) {
-      const national = getNationalSummary(tahun);
+      const national = getNationalSummary(tahun, wilayah);
       return {
         card1Title: 'TOTAL PENDUDUK TERDATA',
         card2Title: 'TOTAL RUMAH IBADAH RESMI',

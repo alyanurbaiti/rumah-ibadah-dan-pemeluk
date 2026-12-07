@@ -125,7 +125,43 @@ const DashboardPage = ({ initialAgama = 'all', initialYear = null, initialWilaya
   return (
     <div style={{ padding: '32px 0 60px' }}>
       <div className="container">
-        {/* 1. Pemilih Agama (ReligionPicker) */}
+        {/* 1. Judul Dinamis & Paragraf Pengantar */}
+        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+          <h1
+            className="hero-main-title"
+            style={{
+              fontSize: 'clamp(1.6rem, 3.2vw, 2.4rem)',
+              lineHeight: 1.2,
+              letterSpacing: '-0.01em',
+              textWrap: 'balance',
+              maxWidth: '860px',
+              margin: '0 auto 12px',
+              textAlign: 'center'
+            }}
+          >
+            {isAll
+              ? 'Data Rumah Ibadah & Penduduk Berdasarkan Agama di Indonesia'
+              : `Statistik Rumah Ibadah & Pemeluk Agama ${activeReligion?.name} di Indonesia`}
+          </h1>
+          <p
+            className="hero-sub-title"
+            style={{
+              maxWidth: '640px',
+              lineHeight: 1.7,
+              textWrap: 'balance',
+              color: 'var(--text-muted)',
+              margin: '0 auto',
+              textAlign: 'center',
+              fontSize: '0.95rem'
+            }}
+          >
+            {isAll
+              ? 'Temukan data perkembangan jumlah rumah ibadah, jumlah penduduk berdasarkan 6 agama, serta persebaran rumah ibadah di berbagai provinsi di Indonesia.'
+              : `Data persebaran fasilitas ${activeReligion?.rumahIbadahName} dan jumlah pemeluk agama ${activeReligion?.name} di ${selectedWilayah}.`}
+          </p>
+        </div>
+
+        {/* 2. Pemilih Agama (ReligionPicker) */}
         <div style={{ textAlign: 'center', marginBottom: '20px' }}>
           <div className="section-label-kemenag">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -148,31 +184,19 @@ const DashboardPage = ({ initialAgama = 'all', initialYear = null, initialWilaya
           includeAllOption={true}
         />
 
-        {/* 2. Judul Dinamis */}
-        <div style={{ margin: '24px 0 20px' }}>
-          <h1 className="hero-main-title" style={{ fontSize: '1.85rem', marginBottom: '6px', textAlign: 'left' }}>
-            {isAll
-              ? 'Data Rumah Ibadah & Penduduk Berdasarkan Agama di Indonesia'
-              : `Statistik Rumah Ibadah & Pemeluk Agama ${activeReligion?.name} di Indonesia`}
-          </h1>
-          <p className="hero-sub-title" style={{ maxWidth: '820px', marginBottom: 0, textAlign: 'left', fontSize: '0.9rem' }}>
-            {isAll
-              ? 'Temukan data perkembangan jumlah rumah ibadah, jumlah penduduk berdasarkan 6 agama, serta persebaran rumah ibadah di berbagai provinsi di Indonesia.'
-              : `Data persebaran fasilitas ${activeReligion?.rumahIbadahName} dan jumlah pemeluk agama ${activeReligion?.name} di ${selectedWilayah}.`}
-          </p>
-        </div>
-
         {/* 3. Satu Set Filter Bersama (Wilayah & Tahun) */}
-        <ReligionFilterBar
-          selectedWilayah={selectedWilayah}
-          onSelectWilayah={handleSelectWilayah}
-          selectedYear={selectedYear}
-          onSelectYear={handleSelectYear}
-          availableYears={availableYears}
-          defaultYear={defaultYear}
-          allProvinces={allProvinces}
-          onReset={handleResetFilter}
-        />
+        <div style={{ paddingBottom: '6px' }}>
+          <ReligionFilterBar
+            selectedWilayah={selectedWilayah}
+            onSelectWilayah={handleSelectWilayah}
+            selectedYear={selectedYear}
+            onSelectYear={handleSelectYear}
+            availableYears={availableYears}
+            defaultYear={defaultYear}
+            allProvinces={allProvinces}
+            onReset={handleResetFilter}
+          />
+        </div>
 
         {/* 4. Kartu Ringkasan (Pemeluk dan Rumah Ibadah) */}
         <SummaryCards
@@ -195,6 +219,7 @@ const DashboardPage = ({ initialAgama = 'all', initialYear = null, initialWilaya
         <IndonesiaMap
           year={selectedYear}
           selectedAgama={selectedAgama}
+          selectedProvince={selectedWilayah}
           onSelectProvince={(pName) => handleSelectWilayah(pName)}
         />
 

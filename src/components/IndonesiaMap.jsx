@@ -45,9 +45,10 @@ function MapFlyController({ center, zoom }) {
 }
 
 // Komponen peta interaktif Indonesia dengan layer CircleMarker proporsional, popup informasi, dan kontrol metrik.
-// Input props: selectedAgama, onSelectProvince, metric, onMetricChange, year. Output: elemen peta Leaflet.
+// Input props: selectedAgama, selectedProvince, onSelectProvince, metric, onMetricChange, year. Output: elemen peta Leaflet.
 const IndonesiaMap = ({
   selectedAgama = 'all',
+  selectedProvince = 'Semua',
   onSelectProvince = null,
   metric = null,
   onMetricChange = null,
@@ -61,6 +62,20 @@ const IndonesiaMap = ({
 
   const [selectedWilayah, setSelectedWilayah] = useState('Semua');
   const [mapTarget, setMapTarget] = useState({ center: [-0.7893, 113.9213], zoom: 5 });
+
+  // Sinkronisasi fokus peta saat filter provinsi dari halaman induk berubah
+  useEffect(() => {
+    if (!selectedProvince || selectedProvince === 'Semua') {
+      setSelectedWilayah('Semua');
+      setMapTarget({ center: [-0.7893, 113.9213], zoom: 5 });
+      return;
+    }
+    const provGeo = PROVINCES_GEO.find((p) => p.name === selectedProvince);
+    if (provGeo) {
+      setSelectedWilayah(provGeo.wilayah);
+      setMapTarget({ center: [provGeo.lat, provGeo.lon], zoom: 7 });
+    }
+  }, [selectedProvince]);
 
   const handleMetricToggle = (newMetric) => {
     setInternalMetric(newMetric);
@@ -132,6 +147,9 @@ const IndonesiaMap = ({
     setSelectedWilayah(w);
     if (w === 'Semua') {
       setMapTarget({ center: [-0.7893, 113.9213], zoom: 5 });
+      if (onSelectProvince && selectedProvince && selectedProvince !== 'Semua') {
+        onSelectProvince('Semua');
+      }
     } else {
       const match = REGION_CONCENTRATIONS.find((r) => r.wilayah === w);
       if (match) {
@@ -354,7 +372,10 @@ const IndonesiaMap = ({
 
           {/* Province Distribution Markers */}
           {PROVINCES_GEO.map((prov) => {
-            const isMatchWilayah = selectedWilayah === 'Semua' || selectedWilayah === prov.wilayah;
+            const hasProvinceFilter = selectedProvince && selectedProvince !== 'Semua';
+            const isMatchWilayah = hasProvinceFilter
+              ? prov.name === selectedProvince
+              : (selectedWilayah === 'Semua' || selectedWilayah === prov.wilayah);
             const stats = provinceStatsMap[prov.name] || { totalRumahIbadah: 0, totalPemeluk: 0, agamaRumahIbadah: 0, agamaPemeluk: 0 };
             const style = getMarkerStyle(stats, isMatchWilayah);
 
