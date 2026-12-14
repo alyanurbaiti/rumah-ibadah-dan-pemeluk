@@ -3,17 +3,67 @@
 // Hubungan: Dipanggil oleh AdminImportCsvView.jsx, menggunakan middleware auth, layanan logService, dan metaService.
 
 import express from 'express';
-import multer from 'multer';
 import pool from '../db.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { logActivity } from '../services/logService.js';
 import { incrementDataVersion } from '../services/metaService.js';
 
 const router = express.Router();
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // Batas maksimum berkas unggahan: 10MB
+
+const MAX_CSV_BYTES = 5 * 1024 * 1024; // Batas maksimum berkas CSV: 5 MB
+const ALLOWED_CSV_MIME_TYPES = [
+  'text/csv',
+  'application/vnd.ms-excel',
+  'application/octet-stream',
+  'text/plain'
+];
+
+// Middleware penerima body mentah CSV dengan validasi Content-Type (415) dan batas ukuran 5 MB (413)
+// Input: req, res, next | Output: Mengisi req.body sebagai Buffer atau menolak dengan 400/413/415
+const rawCsvParser = express.raw({
+  type: ALLOWED_CSV_MIME_TYPES,
+  limit: '5mb'
 });
+
+function rawCsvMiddleware(req, res, next) {
+  const rawContentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (!rawContentType || !ALLOWED_CSV_MIME_TYPES.includes(rawContentType)) {
+    return res.status(415).json({
+      success: false,
+      message: 'Tipe konten tidak didukung. Harap unggah berkas CSV (.csv).'
+    });
+  }
+
+  rawCsvParser(req, res, (err) => {
+    if (err) {
+      if (err.type === 'entity.too.large' || err.status === 413) {
+        return res.status(413).json({
+          success: false,
+          message: 'Ukuran file CSV melebihi batas maksimum 5 MB.'
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        message: 'Gagal membaca isi berkas CSV yang diunggah.'
+      });
+    }
+    next();
+  });
+}
+
+// Mendekode header X-Filename secara aman hanya sebagai label nama berkas (tidak dipakai sebagai path disk)
+// Input: rawHeader (string|undefined) | Output: string nama berkas bersih
+function parseSafeFilename(rawHeader) {
+  if (!rawHeader) return '';
+  let decoded = String(rawHeader).trim();
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    // Gunakan nilai asli bila encoding tidak valid
+  }
+  // Hapus karakter pemisah direktori agar tidak pernah mengandung path traversal
+  return decoded.replace(/^.*[\\/]/, '').trim();
+}
 
 // Seluruh rute impor wajib terautentikasi dan memiliki hak akses Administrator
 router.use(requireAuth);
@@ -75,10 +125,10 @@ function parseCSV(buffer) {
 }
 
 // Endpoint pratinjau dan validasi awal baris data file CSV sebelum disimpan permanen
-// Method: POST /api/admin/import/preview | Akses: Administrator | Input: FormData (file, targetType)
-router.post('/preview', upload.single('file'), async (req, res) => {
+// Method: POST /api/admin/import/preview?targetType=penduduk|rumah_ibadah | Akses: Administrator | Input: Raw CSV body + header X-Filename
+router.post('/preview', rawCsvMiddleware, async (req, res) => {
   try {
-    const { targetType } = req.body; // 'penduduk' atau 'rumah_ibadah'
+    const targetType = String(req.query.targetType || req.headers['x-target-type'] || '').trim(); // 'penduduk' atau 'rumah_ibadah'
 
     if (!targetType || !['penduduk', 'rumah_ibadah'].includes(targetType)) {
       return res.status(400).json({
@@ -87,14 +137,47 @@ router.post('/preview', upload.single('file'), async (req, res) => {
       });
     }
 
-    if (!req.file) {
+    const rawFilenameHeader = req.headers['x-filename'];
+    const safeFileName = parseSafeFilename(rawFilenameHeader) || 'upload.csv';
+
+    if (rawFilenameHeader && !safeFileName.toLowerCase().endsWith('.csv')) {
       return res.status(400).json({
         success: false,
-        message: 'File CSV wajib diunggah.'
+        message: 'Format file tidak valid. Hanya berkas berekstensi .csv yang diperbolehkan.'
       });
     }
 
-    const { rows } = parseCSV(req.file.buffer);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'File CSV kosong atau tidak memiliki isi data.'
+      });
+    }
+
+    if (req.body.length > MAX_CSV_BYTES) {
+      return res.status(413).json({
+        success: false,
+        message: 'Ukuran file CSV melebihi batas maksimum 5 MB.'
+      });
+    }
+
+    // Tolak konten biner (mengandung byte NUL) yang disamarkan dengan ekstensi .csv
+    if (req.body.includes(0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Isi berkas bukan teks CSV yang valid.'
+      });
+    }
+
+    const decodedText = req.body.toString('utf-8').replace(/^\uFEFF/, '');
+    if (decodedText.trim().length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'File CSV kosong atau tidak memiliki baris data.'
+      });
+    }
+
+    const { rows } = parseCSV(req.body);
 
     if (rows.length === 0) {
       return res.status(400).json({
@@ -214,7 +297,7 @@ router.post('/preview', upload.single('file'), async (req, res) => {
 
     res.json({
       success: true,
-      fileName: req.file.originalname,
+      fileName: safeFileName,
       targetType,
       totalRows: evaluatedRows.length,
       validCount,

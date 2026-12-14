@@ -743,6 +743,159 @@ export const getProvincesRanking = (
   });
 };
 
+// Menghitung perbandingan jumlah pemeluk, jumlah rumah ibadah, rasio pemeluk per rumah ibadah (identik dengan Laporan admin), dan rumah ibadah per 10.000 pemeluk per provinsi
+// Input: tahun (number opsional), agama (string opsional, default 'all') | Output: Objek berisi daftar per provinsi, agregat nasional, dan batas rasio tertinggi/terendah
+export const getPerbandinganProvinsi = (tahun = null, agama = 'all') => {
+  const targetYear = tahun !== null && tahun !== undefined ? Number(tahun) : getLatestCompleteYear();
+  const isAllAgama = !agama || agama === 'all' || agama === 'Semua';
+  const agamaSlug = isAllAgama ? 'all' : normalizeReligionSlug(agama);
+  const provinceCount = getYearProvinceCount(targetYear);
+  const isPartial = isYearPartial(targetYear);
+
+  // Fungsi bantu perhitungan rasio agar seragam untuk baris provinsi maupun total nasional
+  const hitungRasio = (totalPemeluk, totalRumahIbadah) => {
+    if (isPartial || totalPemeluk <= 0 || totalRumahIbadah <= 0) {
+      return {
+        pemelukPerRumah: null,
+        pemelukPerRumahFormatted: '-',
+        rumahPer10k: null,
+        rumahPer10kFormatted: '-'
+      };
+    }
+
+    // Rumus identik dengan kolom "Rasio (Jiwa / Unit)" pada Laporan admin (AdminReportsView.jsx)
+    const rawRatio = Math.round(totalPemeluk / totalRumahIbadah);
+    const pemelukPerRumah = rawRatio > 0 && Number.isFinite(rawRatio) ? rawRatio : null;
+    const pemelukPerRumahFormatted = pemelukPerRumah !== null
+      ? `${pemelukPerRumah.toLocaleString('id-ID')} : 1`
+      : '-';
+
+    const rawPer10k = Number(((totalRumahIbadah / totalPemeluk) * 10000).toFixed(1));
+    const rumahPer10k = Number.isFinite(rawPer10k) ? rawPer10k : null;
+    const rumahPer10kFormatted = rumahPer10k !== null
+      ? rumahPer10k.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      : '-';
+
+    return {
+      pemelukPerRumah,
+      pemelukPerRumahFormatted,
+      rumahPer10k,
+      rumahPer10kFormatted
+    };
+  };
+
+  const provMap = {};
+  PROVINCES_GEO.forEach((p) => {
+    provMap[p.name] = {
+      kodeWilayah: p.id,
+      provinsi: p.name,
+      wilayah: p.wilayah,
+      masterPemeluk: 0,
+      pendudukPemeluk: 0,
+      totalRumahIbadah: 0
+    };
+  });
+
+  // Agregasi dari masterData (selalu mencakup 6 agama resmi dan data rumah ibadah)
+  (masterData || [])
+    .filter((d) => d.tahun === targetYear && (isAllAgama || d.agama === agamaSlug))
+    .forEach((d) => {
+      if (!provMap[d.provinsi]) {
+        provMap[d.provinsi] = {
+          kodeWilayah: d.kodeWilayah || PROVINCE_CODE_MAP[d.provinsi] || '',
+          provinsi: d.provinsi,
+          wilayah: d.wilayah || WILAYAH_MAP[d.provinsi] || '',
+          masterPemeluk: 0,
+          pendudukPemeluk: 0,
+          totalRumahIbadah: 0
+        };
+      }
+      provMap[d.provinsi].masterPemeluk += Number(d.pemeluk || 0);
+      provMap[d.provinsi].totalRumahIbadah += Number(d.rumahIbadah || 0);
+    });
+
+  // Agregasi dari pendudukData agar total "Semua Agama" mencakup seluruh kategori penduduk (termasuk Lainnya), identik dengan Laporan admin
+  (pendudukData || [])
+    .filter((d) => {
+      if (Number(d.tahun) !== targetYear) return false;
+      if (isAllAgama) return true;
+      return normalizeReligionSlug(d.agama) === agamaSlug;
+    })
+    .forEach((d) => {
+      const prov = String(d.provinsi || '');
+      if (!prov) return;
+      if (!provMap[prov]) {
+        const rawKode = d.kode_wilayah || d.kode;
+        provMap[prov] = {
+          kodeWilayah: rawKode ? String(rawKode) : (PROVINCE_CODE_MAP[prov] || ''),
+          provinsi: prov,
+          wilayah: d.gugus_wilayah || d.wilayah || WILAYAH_MAP[prov] || '',
+          masterPemeluk: 0,
+          pendudukPemeluk: 0,
+          totalRumahIbadah: 0
+        };
+      }
+      const jlh = Number(d.jumlah_penduduk !== undefined ? d.jumlah_penduduk : (d.jumlah || 0));
+      provMap[prov].pendudukPemeluk += Number.isFinite(jlh) ? jlh : 0;
+    });
+
+  let nationalPemeluk = 0;
+  let nationalRumahIbadah = 0;
+  let maxPemeluk = 0;
+  let maxRumahIbadah = 0;
+
+  const byProvince = {};
+  const items = Object.values(provMap).map((entry) => {
+    const totalPemeluk = Math.max(entry.pendudukPemeluk, entry.masterPemeluk);
+    const totalRumahIbadah = entry.totalRumahIbadah;
+    const rasio = hitungRasio(totalPemeluk, totalRumahIbadah);
+
+    nationalPemeluk += totalPemeluk;
+    nationalRumahIbadah += totalRumahIbadah;
+    if (totalPemeluk > maxPemeluk) maxPemeluk = totalPemeluk;
+    if (totalRumahIbadah > maxRumahIbadah) maxRumahIbadah = totalRumahIbadah;
+
+    const item = {
+      kodeWilayah: entry.kodeWilayah,
+      provinsi: entry.provinsi,
+      wilayah: entry.wilayah,
+      totalPemeluk,
+      totalRumahIbadah,
+      ...rasio
+    };
+    byProvince[entry.provinsi] = item;
+    return item;
+  });
+
+  // Menentukan rasio pemeluk per rumah ibadah tertinggi & terendah untuk penyorotan halus di tabel
+  const validRatios = items
+    .map((item) => item.pemelukPerRumah)
+    .filter((v) => v !== null && Number.isFinite(v));
+
+  const maxRatio = !isPartial && validRatios.length >= 2 ? Math.max(...validRatios) : null;
+  const minRatio = !isPartial && validRatios.length >= 2 ? Math.min(...validRatios) : null;
+
+  const nationalRatio = hitungRasio(nationalPemeluk, nationalRumahIbadah);
+
+  return {
+    year: targetYear,
+    agama: agamaSlug,
+    isPartial,
+    provinceCount,
+    maxPemeluk,
+    maxRumahIbadah,
+    maxRatio: maxRatio !== minRatio ? maxRatio : null,
+    minRatio: maxRatio !== minRatio ? minRatio : null,
+    items,
+    byProvince,
+    national: {
+      totalPemeluk: nationalPemeluk,
+      totalRumahIbadah: nationalRumahIbadah,
+      ...nationalRatio
+    }
+  };
+};
+
 // Menghasilkan data distribusi diagram lingkaran (pie) rumah ibadah untuk keenam agama resmi
 // Input: year (number opsional) | Output: Array objek segmen diagram ({ id, label, value, color })
 export const getReligionPieDistribution = (year = null) => {

@@ -257,8 +257,8 @@ const IndonesiaMap = ({
             />
             <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
               {activeMetric === 'penduduk'
-                ? 'Peta Geografis Persebaran Penduduk Indonesia'
-                : 'Peta Geografis Persebaran Rumah Ibadah Indonesia'}
+                ? 'Peta Persebaran Penduduk Indonesia'
+                : 'Peta Persebaran Rumah Ibadah Indonesia'}
             </h3>
           </div>
           <p style={{ margin: '4px 0 0 18px', fontSize: '0.8rem', color: '#64748b' }}>

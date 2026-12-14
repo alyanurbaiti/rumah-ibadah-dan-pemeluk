@@ -27,10 +27,11 @@ const PORT = process.env.PORT || 3001;
 // Menonaktifkan ETag secara global untuk mencegah cache 304 pada polling data berkala
 app.set('etag', false);
 
-// Konfigurasi middleware Express (CORS dengan kredensial, cookie parser, dan parser body JSON/urlencoded)
+// Konfigurasi middleware Express (CORS dengan kredensial, header kustom unggah CSV, cookie parser, dan parser body JSON/urlencoded)
 app.use(cors({
   origin: true, // Mengizinkan origin frontend dev server dan pengiriman kredensial cookie
-  credentials: true
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Filename', 'X-Target-Type']
 }));
 app.use(cookieParser(process.env.COOKIE_SECRET || 'kemenag_cookie_secret_key_2026_secure'));
 app.use(express.json({ limit: '10mb' }));

@@ -1105,6 +1105,115 @@ h6 {
   background-color: #f8fafc;
 }
 
+/* Kolom dapat diurutkan, tooltip info, batang mini, dan baris Total Nasional pada ProvinceTable */
+.pt-sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.pt-sortable-th:hover {
+  background-color: #f1f5f9;
+  color: #073b2a;
+}
+
+.pt-info-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.65rem;
+  font-weight: 800;
+  font-style: normal;
+  text-transform: lowercase;
+  line-height: 1;
+  cursor: help;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.pt-info-badge:hover {
+  border-color: #059669;
+  color: #059669;
+  background: #f0fdf4;
+}
+
+.pt-ratio-pill {
+  display: inline-block;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  letter-spacing: 0.01em;
+}
+
+.pt-ratio-pill-high {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.pt-ratio-pill-low {
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid #86efac;
+}
+
+.pt-mini-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 82px;
+}
+
+.pt-mini-bar-track {
+  width: 100%;
+  height: 3.5px;
+  background: #e2e8f0;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.pt-mini-bar-fill-pemeluk {
+  height: 100%;
+  background: #059669;
+  border-radius: 9999px;
+}
+
+.pt-mini-bar-fill-rumah {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 9999px;
+}
+
+.table-kemenag tfoot tr.pt-national-row {
+  background: #f1f5f9;
+  border-top: 2px solid #cbd5e1;
+}
+
+.table-kemenag tfoot tr.pt-national-row td {
+  padding: 14px 16px;
+  border-bottom: none;
+}
+
+@media (max-width: 768px) {
+  .table-kemenag th,
+  .table-kemenag td,
+  .table-kemenag tfoot tr.pt-national-row td {
+    padding: 10px 12px;
+    font-size: 0.78rem;
+  }
+
+  .pt-mini-bar-group {
+    width: 64px;
+  }
+}
+
 .badge-terbaru-pill {
   background: #dcfce7;
   color: #15803d;

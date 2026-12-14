@@ -126,21 +126,28 @@ export const adminService = {
     return res;
   },
 
-  // Alur Impor Berkas CSV (Pratinjau dan Komit Batch)
-  async previewCsv(file, targetType) {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('targetType', targetType);
+  // Alur Impor Berkas CSV (URL Pratinjau Uppy XHRUpload & Komit Batch)
+  getImportPreviewUrl(targetType) {
+    return `${BASE_URL}/admin/import/preview?targetType=${encodeURIComponent(targetType)}`;
+  },
 
-    const res = await fetch(`${BASE_URL}/admin/import/preview`, {
+  async previewCsv(file, targetType) {
+    const res = await fetch(this.getImportPreviewUrl(targetType), {
       method: 'POST',
       credentials: 'include',
-      body: formData
+      headers: {
+        'Content-Type': file.type || 'text/csv',
+        'X-Filename': encodeURIComponent(file.name || 'upload.csv'),
+        'X-Target-Type': targetType
+      },
+      body: file
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.message || 'Gagal memproses pratinjau CSV');
+      const error = new Error(data.message || 'Gagal memproses pratinjau CSV');
+      error.status = res.status;
+      throw error;
     }
     return data;
   },

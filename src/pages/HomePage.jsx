@@ -19,7 +19,7 @@ import { formatNumber, formatCompact, getNationalSummary, getProvincesList, getA
 // Styling and labels per religion
 const RELIGION_META = {
   islam: {
-    sebutan: 'Masjid',
+    sebutan: 'Masjid & Mushalla',
     color: '#059669',
     bg: '#ecfdf5',
     border: '#a7f3d0'

@@ -1,18 +1,115 @@
 // File: src/pages/admin/AdminImportCsvView.jsx
-// Fungsi: Modul import massal data penduduk dan rumah ibadah via file CSV dengan validasi skema dan pratinjau sebelum commit.
+// Fungsi: Modul import massal data penduduk dan rumah ibadah via Uppy Dashboard dengan validasi skema dan pratinjau sebelum commit.
 // Dipakai oleh: AdminLayout.jsx.
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import Uppy from '@uppy/core';
+import Dashboard from '@uppy/dashboard';
+import XHRUpload from '@uppy/xhr-upload';
+import '@uppy/core/css/style.min.css';
+import '@uppy/dashboard/css/style.min.css';
 import { adminService } from '../../services/adminService';
 import {
-  UploadCloud, FileSpreadsheet, CheckCircle2, AlertTriangle,
-  XCircle, Download, ArrowRight, RefreshCw, Info, Check, AlertCircle
+  CheckCircle2, XCircle, Download, Info, Check, AlertCircle
 } from 'lucide-react';
 
-// Menangani alur import berkas CSV (unggah, pratinjau parsing error/warning, opsi rollback transaksi, dan eksekusi commit ke DB).
+const MAX_CSV_SIZE_BYTES = 5 * 1024 * 1024; // Batas maksimum berkas CSV: 5 MB
+
+// Konfigurasi teks antarmuka dan pesan kesalahan Uppy dalam bahasa Indonesia baku
+const UPPY_CORE_LOCALE_ID = {
+  strings: {
+    addBulkFilesFailed: {
+      0: 'Gagal menambahkan %{smart_count} berkas karena kesalahan internal',
+      1: 'Gagal menambahkan %{smart_count} berkas karena kesalahan internal'
+    },
+    youCanOnlyUploadX: {
+      0: 'Anda hanya dapat mengunggah %{smart_count} berkas sekaligus',
+      1: 'Anda hanya dapat mengunggah %{smart_count} berkas sekaligus'
+    },
+    youHaveToAtLeastSelectX: {
+      0: 'Anda harus memilih minimal %{smart_count} berkas',
+      1: 'Anda harus memilih minimal %{smart_count} berkas'
+    },
+    aggregateExceedsSize: 'Total ukuran berkas (%{size}) melebihi batas maksimum %{sizeAllowed}',
+    exceedsSize: 'Berkas "%{file}" melebihi ukuran maksimum %{size}',
+    inferiorSize: 'Berkas ini kosong atau lebih kecil dari batas minimum %{size}',
+    youCanOnlyUploadFileTypes: 'Format tidak didukung. Hanya berkas berikut yang diizinkan: %{types}',
+    noMoreFilesAllowed: 'Tidak dapat menambahkan lebih dari 1 berkas',
+    noDuplicates: 'Berkas "%{fileName}" sudah dipilih sebelumnya',
+    failedToUpload: 'Gagal mengunggah %{file}',
+    noInternetConnection: 'Tidak ada koneksi internet',
+    connectedToInternet: 'Terhubung kembali ke internet',
+    cancel: 'Batal',
+    dialogConfirm: 'OK',
+    loading: 'Memuat...',
+    pleaseWait: 'Mohon tunggu',
+    unnamed: 'Tanpa nama'
+  }
+};
+
+const UPPY_DASHBOARD_LOCALE_ID = {
+  strings: {
+    dashboardTitle: 'Unggah Berkas CSV',
+    dropPasteFiles: 'Seret & lepaskan berkas CSV di sini atau %{browseFiles}',
+    dropHint: 'Lepaskan berkas CSV di sini',
+    browseFiles: 'pilih dari komputer',
+    addMore: 'Tambah lagi',
+    addMoreFiles: 'Tambah berkas lain',
+    addingMoreFiles: 'Menambahkan berkas',
+    removeFile: 'Hapus berkas',
+    editFile: 'Ubah berkas',
+    cancel: 'Batal',
+    back: 'Kembali',
+    save: 'Simpan',
+    done: 'Selesai',
+    retry: 'Coba Lagi',
+    pause: 'Jeda',
+    resume: 'Lanjutkan',
+    upload: 'Periksa & Tampilkan Pratinjau',
+    uploading: 'Mengunggah & Memeriksa',
+    complete: 'Selesai',
+    uploadComplete: 'Unggahan selesai',
+    uploadFailed: 'Unggahan gagal',
+    uploadPaused: 'Unggahan dijeda',
+    retryUpload: 'Coba unggah ulang',
+    cancelUpload: 'Batalkan unggahan',
+    pauseUpload: 'Jeda unggahan',
+    resumeUpload: 'Lanjutkan unggahan',
+    error: 'Terjadi kesalahan',
+    showErrorDetails: 'Lihat detail kesalahan',
+    xFilesSelected: {
+      0: '%{smart_count} berkas dipilih',
+      1: '%{smart_count} berkas dipilih'
+    },
+    uploadingXFiles: {
+      0: 'Mengunggah %{smart_count} berkas',
+      1: 'Mengunggah %{smart_count} berkas'
+    },
+    processingXFiles: {
+      0: 'Memproses %{smart_count} berkas',
+      1: 'Memproses %{smart_count} berkas'
+    },
+    filesUploadedOfTotal: {
+      0: '%{complete} dari %{smart_count} berkas terunggah',
+      1: '%{complete} dari %{smart_count} berkas terunggah'
+    },
+    dataUploadedOfTotal: '%{complete} dari %{total}',
+    dataUploadedOfUnknown: '%{complete} dari tidak diketahui',
+    xTimeLeft: 'Sisa %{time}',
+    uploadXFiles: {
+      0: 'Periksa & Tampilkan Pratinjau (%{smart_count} berkas)',
+      1: 'Periksa & Tampilkan Pratinjau (%{smart_count} berkas)'
+    },
+    uploadXNewFiles: {
+      0: 'Periksa & Tampilkan Pratinjau (+%{smart_count} berkas)',
+      1: 'Periksa & Tampilkan Pratinjau (+%{smart_count} berkas)'
+    }
+  }
+};
+
+// Menangani alur import berkas CSV menggunakan Uppy Dashboard (drag & drop, progress bar, pratinjau validasi, rollback, dan commit ke DB).
 // Input props: -. Output: tampilan antarmuka import CSV.
 export default function AdminImportCsvView() {
-  const [targetType, setTargetType] = useState('penduduk'); // 'penduduk' or 'rumah_ibadah'
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [targetType, setTargetType] = useState('penduduk'); // 'penduduk' atau 'rumah_ibadah'
   const [isUploading, setIsUploading] = useState(false);
   const [previewResult, setPreviewResult] = useState(null);
   const [rollbackOnError, setRollbackOnError] = useState(false);
@@ -20,57 +117,140 @@ export default function AdminImportCsvView() {
   const [commitResult, setCommitResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const fileInputRef = useRef(null);
+  const uppyContainerRef = useRef(null);
+  const uppyRef = useRef(null);
+  const targetTypeRef = useRef(targetType);
 
-  // Reset
+  useEffect(() => {
+    targetTypeRef.current = targetType;
+  }, [targetType]);
+
+  // Menginisialisasi instance Uppy Dashboard & XHRUpload saat area unggah aktif
+  useEffect(() => {
+    if (previewResult || commitResult || !uppyContainerRef.current) {
+      return undefined;
+    }
+
+    const uppy = new Uppy({
+      id: `csv-import-${targetType}`,
+      autoProceed: false,
+      allowMultipleUploadBatches: true,
+      locale: UPPY_CORE_LOCALE_ID,
+      restrictions: {
+        maxNumberOfFiles: 1,
+        maxFileSize: MAX_CSV_SIZE_BYTES,
+        minFileSize: 1,
+        allowedFileTypes: ['.csv', 'text/csv']
+      }
+    });
+
+    uppy.use(Dashboard, {
+      target: uppyContainerRef.current,
+      inline: true,
+      width: '100%',
+      height: 320,
+      proudlyDisplayPoweredByUppy: false,
+      showProgressDetails: true,
+      hideRetryButton: false,
+      hideCancelButton: false,
+      note: 'Hanya 1 berkas .csv, mendukung pemisah koma (,) atau titik-koma (;), encoding UTF-8, maksimal 5 MB',
+      locale: UPPY_DASHBOARD_LOCALE_ID
+    });
+
+    uppy.use(XHRUpload, {
+      endpoint: () => adminService.getImportPreviewUrl(targetTypeRef.current),
+      method: 'POST',
+      formData: false,
+      withCredentials: true,
+      shouldRetry: (xhr) => xhr && xhr.status >= 500,
+      headers: (file) => ({
+        'Content-Type': file.type || 'text/csv',
+        'X-Filename': encodeURIComponent(file.name || 'upload.csv'),
+        'X-Target-Type': targetTypeRef.current
+      })
+    });
+
+    uppy.on('file-added', () => {
+      setErrorMsg('');
+    });
+
+    uppy.on('restriction-failed', (_file, error) => {
+      setErrorMsg(error?.message || 'Berkas tidak memenuhi persyaratan unggah CSV (maksimal 1 file .csv, 5 MB).');
+    });
+
+    uppy.on('upload', () => {
+      setIsUploading(true);
+      setErrorMsg('');
+    });
+
+    uppy.on('upload-success', (_file, response) => {
+      setIsUploading(false);
+      const body = response?.body;
+      if (body && body.success) {
+        setErrorMsg('');
+        setPreviewResult(body);
+      } else {
+        setErrorMsg(body?.message || 'Respons pratinjau CSV tidak valid.');
+      }
+    });
+
+    uppy.on('upload-error', (_file, error, response) => {
+      setIsUploading(false);
+      const xhr = response || error?.request;
+      const status = xhr?.status;
+      let serverMsg = '';
+      if (xhr?.responseText) {
+        try {
+          const parsed = JSON.parse(xhr.responseText);
+          serverMsg = parsed.message || '';
+        } catch {
+          serverMsg = '';
+        }
+      }
+
+      if (status === 401) {
+        setErrorMsg(serverMsg || 'Sesi login Anda telah berakhir. Silakan login kembali sebagai Administrator.');
+      } else if (status === 403) {
+        setErrorMsg(serverMsg || 'Akses ditolak: Anda tidak memiliki izin untuk mengimpor data CSV.');
+      } else if (status === 413) {
+        setErrorMsg(serverMsg || 'Ukuran file CSV melebihi batas maksimum 5 MB.');
+      } else if (status === 415) {
+        setErrorMsg(serverMsg || 'Tipe berkas tidak didukung. Harap unggah berkas CSV (.csv).');
+      } else if (!status || status === 0) {
+        setErrorMsg('Gagal terhubung ke server. Periksa koneksi jaringan atau status server API.');
+      } else {
+        setErrorMsg(serverMsg || error?.message || 'Gagal memproses pratinjau file CSV.');
+      }
+    });
+
+    uppy.on('cancel-all', () => {
+      setIsUploading(false);
+    });
+
+    uppyRef.current = uppy;
+
+    return () => {
+      uppy.destroy();
+      uppyRef.current = null;
+    };
+  }, [targetType, previewResult, commitResult]);
+
+  // Reset Uppy dan seluruh state pratinjau/konfirmasi
   const handleReset = () => {
-    setSelectedFile(null);
+    if (uppyRef.current) {
+      uppyRef.current.cancelAll();
+    }
+    setIsUploading(false);
     setPreviewResult(null);
     setCommitResult(null);
+    setRollbackOnError(false);
     setErrorMsg('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   // Switch target
   const handleTargetChange = (type) => {
     setTargetType(type);
     handleReset();
-  };
-
-  // Handle file select
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.name.toLowerCase().endsWith('.csv') && !file.type.includes('csv')) {
-        setErrorMsg('Format file harus berupa CSV (.csv)');
-        return;
-      }
-      setSelectedFile(file);
-      setPreviewResult(null);
-      setCommitResult(null);
-      setErrorMsg('');
-    }
-  };
-
-  // Upload & Preview
-  const handleProcessPreview = async () => {
-    if (!selectedFile) {
-      setErrorMsg('Pilih file CSV terlebih dahulu.');
-      return;
-    }
-
-    setIsUploading(true);
-    setErrorMsg('');
-    try {
-      const res = await adminService.previewCsv(selectedFile, targetType);
-      if (res.success) {
-        setPreviewResult(res);
-      }
-    } catch (err) {
-      setErrorMsg(err.message || 'Gagal memproses pratinjau file CSV.');
-    } finally {
-      setIsUploading(false);
-    }
   };
 
   // Commit Import
@@ -82,10 +262,19 @@ export default function AdminImportCsvView() {
     try {
       const res = await adminService.commitCsv(targetType, previewResult.rows, rollbackOnError);
       if (res.success) {
+        if (uppyRef.current) {
+          uppyRef.current.cancelAll();
+        }
         setCommitResult(res);
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Terjadi kesalahan saat menyimpan data import.');
+      if (err.status === 401) {
+        setErrorMsg(err.message || 'Sesi login Anda telah berakhir. Silakan login kembali.');
+      } else if (err.status === 403) {
+        setErrorMsg(err.message || 'Akses ditolak: Anda tidak memiliki izin menyimpan data impor.');
+      } else {
+        setErrorMsg(err.message || 'Terjadi kesalahan saat menyimpan data import.');
+      }
     } finally {
       setIsCommitting(false);
     }
@@ -147,69 +336,19 @@ export default function AdminImportCsvView() {
         </button>
       </div>
 
-      {/* Upload Box Card */}
+      {/* Upload Box Card dengan Uppy Dashboard */}
       {!previewResult && !commitResult && (
         <div className="admin-panel-card">
-          <div className="import-dropzone">
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept=".csv,text/csv"
-              onChange={handleFileChange}
-              style={{ display: 'none' }}
-              id="csvFileInput"
-            />
-            <label htmlFor="csvFileInput" className="dropzone-label">
-              <div className="dropzone-icon">
-                <UploadCloud size={44} color="#059669" />
-              </div>
-              <h4 className="dropzone-title">
-                {selectedFile ? selectedFile.name : 'Pilih atau Seret File CSV ke Sini'}
-              </h4>
-              <p className="dropzone-hint">
-                {selectedFile
-                  ? `Ukuran: ${(selectedFile.size / 1024).toFixed(1)} KB — Klik tombol di bawah untuk memeriksa validitas data`
-                  : 'Mendukung pemisah koma (,) atau titik-koma (;), encoding UTF-8, maksimal 10MB'}
-              </p>
-              <button
-                type="button"
-                className="btn-admin-secondary"
-                onClick={() => fileInputRef.current?.click()}
-                style={{ marginTop: '12px' }}
-              >
-                Pilih File dari Komputer
-              </button>
-            </label>
+          <div style={{ marginBottom: '12px', fontSize: '0.88rem', color: '#475569' }}>
+            Target Impor Aktif: <strong>{targetType === 'penduduk' ? 'Data Penduduk Menurut Agama' : 'Data Fasilitas Rumah Ibadah'}</strong>
           </div>
 
+          <div ref={uppyContainerRef} />
+
           {errorMsg && (
-            <div className="admin-alert alert-danger" style={{ marginTop: '20px' }}>
+            <div className="admin-alert alert-danger" style={{ marginTop: '16px' }}>
               <AlertCircle size={18} />
               <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {selectedFile && (
-            <div className="import-action-bar">
-              <div className="file-info-text">
-                <FileSpreadsheet size={18} color="#059669" />
-                <span>Target: <strong>{targetType === 'penduduk' ? 'Data Penduduk' : 'Data Rumah Ibadah'}</strong></span>
-              </div>
-              <button
-                onClick={handleProcessPreview}
-                className="btn-admin-primary btn-icon-text"
-                disabled={isUploading}
-              >
-                {isUploading ? (
-                  <>
-                    <span className="spinner-sm" /> Memeriksa Data...
-                  </>
-                ) : (
-                  <>
-                    Periksa & Tampilkan Pratinjau <ArrowRight size={16} />
-                  </>
-                )}
-              </button>
             </div>
           )}
 

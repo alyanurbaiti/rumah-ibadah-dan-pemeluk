@@ -9,7 +9,7 @@ export const RELIGIONS = [
     name: 'Islam',
     slug: 'islam',
     shortName: 'Islam',
-    rumahIbadahName: 'Masjid',
+    rumahIbadahName: 'Masjid & Mushalla',
     color: '#059669', // Emerald
     colorLight: '#ECFDF5',
     colorBorder: '#A7F3D0',
@@ -23,6 +23,7 @@ export const RELIGIONS = [
       'Masjid Jami',
       'Masjid Bersejarah',
       'Masjid Tempat Publik',
+      'Mushalla',
       'Lainnya'
     ],
     symbol: 'mosque'
